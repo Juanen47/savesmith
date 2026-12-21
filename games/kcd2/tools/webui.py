@@ -15,6 +15,7 @@ import re
 import struct
 import sys
 import tempfile
+import unicodedata
 import threading
 import urllib.parse
 import webbrowser
@@ -261,6 +262,27 @@ def export(body):
 FLOWS = F.Flows(GAME)
 
 
+_names_cache = {}
+
+
+def _item_names(lang):
+    """{English name: translated name} from ui/i18n/items.<lang>.json (Forja's translations); {} for English."""
+    if not re.fullmatch(r'[a-z]{2}', lang or '') or lang == 'en':
+        return {}
+    if lang not in _names_cache:
+        try:
+            with open(os.path.join(UI, 'i18n', 'items.%s.json' % lang), encoding='utf-8') as f:
+                _names_cache[lang] = json.load(f)
+        except (OSError, ValueError):
+            _names_cache[lang] = {}
+    return _names_cache[lang]
+
+
+def _fold(s):
+    """Lower case without accents, so 'cafe' finds 'café'."""
+    return ''.join(c for c in unicodedata.normalize('NFD', s.lower()) if unicodedata.category(c) != 'Mn')
+
+
 def _library_dir(stamp):
     for lib in F.libraries(GAME):
         if os.path.basename(lib['library']) == stamp:
@@ -331,11 +353,14 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == '/api/save':
                 return self._send(200, save_model(load(checked_zip(q.get('zip', '')), q.get('save', ''))))
             if u.path == '/api/catalog':
-                term = q.get('q', '').strip().lower()
+                term = _fold(q.get('q', '').strip())
                 cat = q.get('cat', '')
+                tr = _item_names(q.get('lang', 'en'))
+                shown = lambda n: _fold(tr.get(n, n))
                 hits = [{'cls': g, 'name': n, 'cat': _categories.get(g, 'misc')} for g, n in _catalog.items()
-                        if (term or cat) and (term in n.lower() or term == g) and (not cat or _categories.get(g, 'misc') == cat)]
-                hits.sort(key=lambda h: (not h['name'].lower().startswith(term), h['name']))
+                        if (term or cat) and (term in _fold(n) or term in shown(n) or term == g)
+                        and (not cat or _categories.get(g, 'misc') == cat)]
+                hits.sort(key=lambda h: (not shown(h['name']).startswith(term), shown(h['name'])))
                 return self._send(200, {'available': bool(_catalog), 'items': hits[:60], 'total': len(hits)})
         except (LookupError, ValueError, SystemExit) as e:
             return self._send(400, {'error': str(e)})

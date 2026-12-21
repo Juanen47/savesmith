@@ -72,7 +72,7 @@ function changeList() {
   for (const a of ppAttrs(m)) if (ppChanged(a.name, 'attr')) out.push(T('{0}: perk points {1} → {2}', T(a.label), pp(a.name, true, 'attr'), pp(a.name, false, 'attr')));
   for (const [k, v] of Object.entries(c.vitals)) out.push(T('{0}: {1} → {2}', T(VITAL_LABEL[k]), fmtN(m.vitals[k], 1), fmtN(v, 1)));
   for (const k of c.recipes) out.push(T('Unlock every {0} recipe', T(RECIPE_LABEL[k])));
-  for (const i of c.addItems) out.push(T('Add {0}', i.name + (i.amount && !i.single ? ' ×' + i.amount : '')));
+  for (const i of c.addItems) out.push(T('Add {0}', IN(i.name) + (i.amount && !i.single ? ' ×' + i.amount : '')));
   if (c.repair) out.push(T('Repair and clean the equipment you wear'));
   if (c.combos) out.push(T('Learn every combo'));
   if (c.fastTravel) out.push(T('Discover every place on the map'));
@@ -411,7 +411,7 @@ function panelTrophies() {
       ${t.onLoad ? `<p><span class="sign ok">${esc(T('Pops when you load the save (tested on PS5)'))}</span></p>` : ''}
       <p class="label">${esc(T(t.onLoad ? 'If any is still missing:' : 'In the game:'))} ${esc(T(t.todo))}</p>
       ${counters.length ? `<p class="label">${counters.join('<br>')}</p>` : ''}
-      ${t.items.length ? `<p class="label">${esc(T('Adds'))}: <span data-no-i18n>${esc(t.items.map(i => i.name + (i.amount ? ' ×' + i.amount : '')).join(', '))}</span></p>` : ''}
+      ${t.items.length ? `<p class="label">${esc(T('Adds'))}: <span data-no-i18n>${esc(t.items.map(i => IN(i.name) + (i.amount ? ' ×' + i.amount : '')).join(', '))}</span></p>` : ''}
       <div class="field" style="margin-top:8px"><button class="btn small${sel ? ' primary' : ''}" data-trophy="${esc(t.id)}" aria-pressed="${sel}">${esc(sel ? T('Will be prepared') : T('Prepare'))}</button></div>
     </div>`;
   };
@@ -470,11 +470,13 @@ const ITEM_CAT_LABEL = {
 };
 const ITEM_DB = 'https://www.gamerguides.com/kingdom-come-deliverance-ii/database';
 const catLabel = k => T(ITEM_CAT_LABEL[k] || ITEM_CAT_LABEL.misc);
+const IN = name => I18N.item(name);            // an item's name in the chosen language
+const enIfOther = name => (IN(name) !== name ? name + ' · ' : '');
 
 async function runCatalog() {
   const q = state.catalog.q.trim(), cat = state.catalog.cat;
   if (q.length < 2 && !cat) { state.catalog.items = []; state.catalog.total = 0; return draw(); }
-  const r = await api('/api/catalog?q=' + encodeURIComponent(q.length < 2 ? '' : q) + '&cat=' + encodeURIComponent(cat))
+  const r = await api('/api/catalog?q=' + encodeURIComponent(q.length < 2 ? '' : q) + '&cat=' + encodeURIComponent(cat) + '&lang=' + encodeURIComponent(I18N.lang))
     .catch(() => ({ items: [], total: 0, available: true }));
   state.catalog.items = r.items; state.catalog.total = r.total || r.items.length; state.catalog.available = r.available; draw();
 }
@@ -493,33 +495,36 @@ function tablesCard() {
 function panelItems() {
   const m = state.model, c = state.catalog;
   const added = state.changes.addItems.map((i, n) => `
-    <div class="item added"><span data-no-i18n>${esc(i.name)}<br><small>${esc(i.cls)}</small></span>
-      ${i.single ? '<span></span>' : `<input class="input qty" type="number" min="1" max="999999" value="${esc(i.amount || 1)}" data-qty="${n}" aria-label="${esc(T('Amount of {0}', i.name))}">`}
+    <div class="item added"><span data-no-i18n>${esc(IN(i.name))}<br><small>${esc(enIfOther(i.name) + i.cls)}</small></span>
+      ${i.single ? '<span></span>' : `<input class="input qty" type="number" min="1" max="999999" value="${esc(i.amount || 1)}" data-qty="${n}" aria-label="${esc(T('Amount of {0}', IN(i.name)))}">`}
       <button class="btn small ghost" data-remove="${n}">${esc(T('Remove'))}</button></div>`).join('');
   const hits = c.items.map(i => `
-    <div class="item"><span data-no-i18n>${esc(i.name)}<br><small>${esc(catLabel(i.cat))} · ${esc(i.cls)}</small></span><span></span>
+    <div class="item"><span data-no-i18n>${esc(IN(i.name))}<br><small>${esc(enIfOther(i.name))}${esc(catLabel(i.cat))} · ${esc(i.cls)}</small></span><span></span>
       <button class="btn small" data-add="${esc(i.cls)}" data-name="${esc(i.name)}">${esc(T('Add'))}</button></div>`).join('');
   const cats = m.itemCategories || Object.keys(ITEM_CAT_LABEL);
-  const inv = cats.map(k => {
-    const its = m.items.filter(i => (i.cat || 'misc') === k).sort((a, b) => a.name.localeCompare(b.name));
-    if (!its.length) return '';
-    return `<details class="inv-cat"><summary>${esc(catLabel(k))} <small>(${its.length})</small></summary>
-      ${its.map(i => `<div class="item"><span data-no-i18n>${esc(T(i.name))}</span><small>${i.amount ?? ''}</small><span></span></div>`).join('')}</details>`;
+  const invOf = k => m.items.filter(i => (i.cat || 'misc') === k).sort((a, b) => IN(a.name).localeCompare(IN(b.name), I18N.locale));
+  const invCats = cats.filter(k => invOf(k).length), invCat = invCats.includes(state.invCat) ? state.invCat : '';
+  const inv = (invCat ? [invCat] : invCats).map(k => {
+    const its = invOf(k);
+    return `<details class="inv-cat"${invCat ? ' open' : ''}><summary>${esc(catLabel(k))} <small>(${its.length})</small></summary>
+      ${its.map(i => `<div class="item"><span data-no-i18n>${esc(IN(i.name))}</span><small>${i.amount ?? ''}</small><span></span></div>`).join('')}</details>`;
   }).join('');
+  const invSel = `<div class="search" style="margin-bottom:12px"><select class="input" id="inv-c" aria-label="${esc(T('Category'))}"><option value="">${esc(T('All categories'))}</option>
+      ${invCats.map(k => `<option value="${k}"${k === invCat ? ' selected' : ''}>${esc(catLabel(k))} (${invOf(k).length})</option>`).join('')}</select></div>`;
   const worn = m.items.filter(i => i.equipped).sort((a, b) => b.wear - a.wear);
   const pct = i => Math.round((1 - i.wear) * 100);
   const toFix = worn.filter(i => i.wear > 0 || i.dirt > 0).length;
   const fix = state.changes.repair;
-  const wornRows = worn.map(i => `<div class="item"><span data-no-i18n>${esc(T(i.name))}</span>
+  const wornRows = worn.map(i => `<div class="item"><span data-no-i18n>${esc(IN(i.name))}</span>
       <small>${esc(fix && i.wear > 0 ? '100 %' : pct(i) + ' %')}${i.dirt > 0 && !fix ? ' · ' + esc(T('dirty {0} %', Math.round(i.dirt * 100))) : ''}</small><span></span></div>`).join('');
   const bg = m.bestGear || { gear: [], ammo: [] }, ammoSel = state.bestAmmo || (bg.ammo[0] && bg.ammo[0].cls);
   const best = bg.gear.length ? `
     <div class="card" style="margin-bottom:24px">
       <h3>${esc(T('Best gear'))}</h3>
       <p class="label">${esc(T('The strongest armour for each slot, the Duelling longsword, Ranyek’s bow and the reinforced heavy crossbow, plus the ammunition you choose. The save holds no item stats, so the pieces are chosen by name from guides. Each comes at its own top quality (gold for the armour and the bow, silver for the sword and the crossbow): only a smith goes beyond that.'))}</p>
-      <p class="label" data-no-i18n>${esc(bg.gear.map(i => i.name).join(', '))}</p>
+      <p class="label" data-no-i18n>${esc(bg.gear.map(i => IN(i.name)).join(', '))}</p>
       <div class="search">
-        <select class="input" id="bg-ammo" aria-label="${esc(T('Ammunition'))}">${bg.ammo.map(a => `<option value="${esc(a.cls)}"${a.cls === ammoSel ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select>
+        <select class="input" id="bg-ammo" aria-label="${esc(T('Ammunition'))}">${bg.ammo.map(a => `<option value="${esc(a.cls)}"${a.cls === ammoSel ? ' selected' : ''}>${esc(IN(a.name))}</option>`).join('')}</select>
         <input class="input qty" id="bg-qty" type="number" min="0" max="9999" value="${esc(state.bestQty ?? 100)}" aria-label="${esc(T('Amount of ammunition'))}">
       </div>
       <div class="field" style="margin-top:12px"><button class="btn primary" data-act="best-gear">${esc(T('Add the best gear'))}</button></div>
@@ -528,7 +533,7 @@ function panelItems() {
     <div class="card" style="margin-bottom:24px">
       <h3>${esc(T(title))}</h3>
       <p class="label">${esc(T(text))}</p>
-      <p class="label" data-no-i18n>${esc(list.map(i => i.name).join(', '))}</p>
+      <p class="label" data-no-i18n>${esc(list.map(i => IN(i.name)).join(', '))}</p>
       <div class="search">
         <input class="input qty" id="kit-qty-${id}" type="number" min="1" max="999" value="${esc((state.kitQty || {})[id] ?? 20)}" aria-label="${esc(T('Amount of each'))}">
         <button class="btn" data-act="kit" data-kit="${id}">${esc(T('Add {0} of each', (state.kitQty || {})[id] ?? 20))}</button>
@@ -546,7 +551,7 @@ function panelItems() {
   const more = c.total > c.items.length ? `<p class="label">${esc(T('Showing {0} of {1}. Type part of the name to narrow it down.', c.items.length, c.total))}</p>` : '';
   return `
     <div class="panel-head"><h2>${esc(T('Items'))}</h2>${tested()}</div>
-    <p class="panel-intro">${esc(T('Search an item by its name (in English, as in the game’s table) or by its ID, or browse a category, and add it to the inventory. If you already have one of that item, Forja copies it, which is what was tested on a PS5.'))}</p>
+    <p class="panel-intro">${esc(T('Search an item by its name (in English, or in Spanish when Forja is in Spanish) or by its ID, or browse a category, and add it to the inventory. If you already have one of that item, Forja copies it, which is what was tested on a PS5.'))}</p>
     <div class="card" style="margin-bottom:24px">
       <h3>${esc(T('What you wear ({0})', worn.length))}</h3>
       <p class="label">${esc(T('Condition of each piece: 100 % is as new. Repairing puts the worn pieces back to 100 % and washes off dirt and blood, as a smith and a bath would. Only values the save already holds are rewritten, so it doesn’t grow.'))} ${esc(T('Untested on PS5'))}.</p>
@@ -571,6 +576,7 @@ function panelItems() {
         <h3>${esc(T('To add'))}${state.changes.addItems.length ? ` (${state.changes.addItems.length})` : ''}</h3>
         <div class="list">${added || `<p class="label">${esc(T('Nothing yet.'))}</p>`}</div>
         <h3 style="margin-top:24px">${esc(T('In the inventory ({0})', m.items.length))}</h3>
+        ${invSel}
         <div class="list">${inv}</div>
       </div>
     </div>`;
@@ -640,8 +646,9 @@ document.addEventListener('input', e => {
 });
 
 document.addEventListener('change', async e => {
-  if (e.target.id === 'lang') { await I18N.set(e.target.value); draw(); }
+  if (e.target.id === 'lang') { await I18N.set(e.target.value); draw(); if (state.catalog && (state.catalog.q.trim().length > 1 || state.catalog.cat)) runCatalog(); }
   else if (e.target.id === 'cat-c') { state.catalog.cat = e.target.value; runCatalog(); }
+  else if (e.target.id === 'inv-c') { state.invCat = e.target.value; draw(); }
 });
 
 document.addEventListener('click', async e => {

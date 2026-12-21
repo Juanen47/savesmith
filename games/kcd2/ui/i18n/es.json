@@ -66,7 +66,7 @@
  "Add": "Añadir",
  "Untested on PS5": "Sin probar en PS5",
  "Search": "Buscar",
- "E.g. longsword, bandage, saviour": "P. ej. longsword, bandage, saviour",
+ "E.g. longsword, bandage, saviour": "P. ej. espada larga, venda, salvador",
  "Search items": "Buscar objetos",
  "No results.": "Sin resultados.",
  "To add": "Para añadir",
@@ -391,7 +391,6 @@
  "Categories are worked out from each item’s name, so a few may be in the wrong group. To find an item’s ID, look it up in the {0} and paste the ID here.": "Las categorías se deducen del nombre de cada objeto, así que alguno puede caer en el grupo equivocado. Para encontrar el ID de un objeto, búscalo en la {0} y pega aquí el ID.",
  "Showing {0} of {1}. Type part of the name to narrow it down.": "Se muestran {0} de {1}. Escribe parte del nombre para acotar.",
  "Type at least two letters or choose a category.": "Escribe al menos dos letras o elige una categoría.",
- "Search an item by its name (in English, as in the game’s table) or by its ID, or browse a category, and add it to the inventory. If you already have one of that item, Forja copies it, which is what was tested on a PS5.": "Busca un objeto por su nombre (en inglés, como en la tabla del juego) o por su ID, o recorre una categoría, y añádelo al inventario. Si ya tienes uno de ese objeto, Forja lo copia, que es lo que se ha probado en una PS5.",
  "item added: {0} ({1})": "objeto añadido: {0} ({1})",
  "copied from the one you have": "copiado del que ya tienes",
  "perk points {0} +{1} for the levels gained": "puntos de ventaja {0} +{1} por los niveles ganados",
@@ -483,5 +482,6 @@
  "Partly tested on PS5": "Probado en parte en PS5",
  "Kill a bandit with a crossbow headshot from 30 m or more.": "Mata a un bandido de un tiro a la cabeza con ballesta a 30 m o más.",
  "Do the seven minigames once: dice, alchemy, smithing, sharpening, pickpocketing, lockpicking and an archery contest.": "Haz una vez los siete minijuegos: dados, alquimia, forja, afilar, robar bolsillos, cerraduras y un concurso de tiro con arco.",
- "Counters are only raised, never lowered, and only the ones the save already has.": "Los contadores solo se suben, nunca se bajan, y solo los que la partida ya tiene."
+ "Counters are only raised, never lowered, and only the ones the save already has.": "Los contadores solo se suben, nunca se bajan, y solo los que la partida ya tiene.",
+ "Search an item by its name (in English, or in Spanish when Forja is in Spanish) or by its ID, or browse a category, and add it to the inventory. If you already have one of that item, Forja copies it, which is what was tested on a PS5.": "Busca un objeto por su nombre (en castellano o en inglés) o por su ID, o recorre una categoría, y añádelo al inventario. Si ya tienes uno de ese objeto, Forja lo copia, que es lo que se ha probado en una PS5. Los nombres en castellano son traducción de Forja, no los oficiales del juego."
 }

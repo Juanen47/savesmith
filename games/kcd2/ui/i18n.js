@@ -2,12 +2,13 @@
 /* Forja translations. The page is written in English; T(text, ...args) gives the chosen language's text.
    Each language other than English has i18n/<code>.json: {"English text": "translation"}, where {0}, {1}, ... stand for
    the parts that change (numbers, names). A text the server built (task messages) is matched against those templates.
-   Names that come from the save or the console (places, PSN names, item names) are never translated. */
+   Item names have their own file, i18n/items.<code>.json ({"English name": "name"}), read by I18N.item(name): they are
+   Forja's translations, not the game's own. Other names from the save or the console (places, PSN names) stay as they are. */
 const I18N = (() => {
   const LANGS = [['en', 'English'], ['es', 'Español']];
   const KEY = 'forja-language';
   const LOCALE = { en: 'en-GB', es: 'es-ES' };
-  let lang = 'en', dict = {}, templates = [];
+  let lang = 'en', dict = {}, items = {}, templates = [];
 
   const fill = (s, args) => s.replace(/\{(\d+)\}/g, (m, i) => (args[i] !== undefined ? args[i] : m));
   const quote = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -33,11 +34,12 @@ const I18N = (() => {
   }
 
   async function use(code) {
-    let d = {};
+    let d = {}, it = {};
     if (code !== 'en') {
-      try { d = await fetch(`i18n/${code}.json`).then(r => (r.ok ? r.json() : {})); } catch { d = {}; }
+      const get = f => fetch(f).then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+      [d, it] = await Promise.all([get(`i18n/${code}.json`), get(`i18n/items.${code}.json`)]);
     }
-    lang = code; dict = d;
+    lang = code; dict = d; items = it;
     templates = Object.entries(d).filter(([k]) => /\{\d+\}/.test(k)).map(([k, v]) =>
       [new RegExp('^' + k.split(/(\{\d+\})/).map(p => (/^\{\d+\}$/.test(p) ? '(.+?)' : quote(p))).join('') + '$'), v]);
     document.documentElement.lang = code;
@@ -52,6 +54,8 @@ const I18N = (() => {
     await use(code);
   }
 
-  return { T, use, set, chosen, LANGS, get lang() { return lang; }, get locale() { return LOCALE[lang]; } };
+  const item = name => items[name] || name;
+
+  return { T, item, use, set, chosen, LANGS, get lang() { return lang; }, get locale() { return LOCALE[lang]; } };
 })();
 const T = I18N.T;
