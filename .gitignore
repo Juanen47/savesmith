@@ -1,0 +1,27 @@
+# Saves and anything derived from them (personal data: PSN account ID in param.sfo), in any game folder
+*.zip
+*.whs
+*.sfo
+sdimg_*
+games/*/saves/
+games/*/out/
+games/*/work/
+games/*/data/items.csv
+games/*/data/perks.csv
+
+# Local references: not ours to redistribute (save-garage has extra terms; kcd2-cheat has no license)
+refs/
+
+# Python and editors
+__pycache__/
+*.pyc
+.venv/
+.vscode/
+.idea/
+.claude/
+
+# Installer build output and downloads
+build/
+dist/
+packaging/cache/
+packaging/forja-256.png

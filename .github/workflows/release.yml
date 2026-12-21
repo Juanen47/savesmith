@@ -1,0 +1,53 @@
+# Builds the Windows installer when a version tag (v0.1.0, …) is pushed, and attaches it to a GitHub release.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Check the tag matches VERSION
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $v = (Get-Content VERSION -Raw).Trim()
+          if ("v$v" -ne "${{ github.ref_name }}") { throw "tag ${{ github.ref_name }} doesn't match VERSION $v" }
+
+      - name: Build
+        shell: pwsh
+        run: ./packaging/build.ps1 -Iscc "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+
+      - name: Checksum
+        shell: pwsh
+        run: |
+          Get-ChildItem dist\Forja-Setup-*.exe | ForEach-Object {
+            "$((Get-FileHash $_.FullName).Hash.ToLower())  $($_.Name)" | Out-File -Encoding ascii dist\SHA256SUMS.txt -Append
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Forja-Setup
+          path: dist/*
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" dist/Forja-Setup-*.exe dist/SHA256SUMS.txt --title "Forja ${{ github.ref_name }}" --generate-notes

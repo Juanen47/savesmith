@@ -1,0 +1,72 @@
+# Kingdom Come: Deliverance II (PS5)
+
+**English** · [Español](README.es.md)
+
+Forja's editor for KCD2: money, skills, attributes, perk points, combos, vitals, the map and items. Requirements, setup and general credits are in the
+[main README](../../README.md).
+
+> Use it with your own saves and in single-player. Forja keeps the PS5's original copy before it sends anything.
+
+## Use
+
+From the repository root:
+
+```powershell
+python games/kcd2/tools/webui.py
+```
+
+It opens in the browser and listens only on `127.0.0.1:8765`. Pick the language at the top right.
+
+1. **Connect.** Sign in to GarlicSaves (you type the code on its site; Forja never sees your password), find the PS5 and
+   pair it once: on the PS5, Settings › System › System Software › Data Transfer › "GarlicTransfer Pairing". If you
+   already paired it with GarlicTransfer, Forja can reuse that pairing.
+2. **Download.** Leave the PS5 on its home screen with the game closed and click Download. When Forja asks, press the
+   console's power button for one second. If several PS5 users have saves, you choose the profile. Forja downloads and
+   decrypts the saves into `Documents/Forja/downloads/kcd2/` and keeps the originals in `original/`.
+3. **Edit.** Choose the save and the changes, and click **Save changes**. It is saved as a copy; the download is not
+   touched.
+4. **Send.** Forja encrypts the edited save. Then it asks you to delete the KCD2 save on the PS5 (the console won't take
+   the new one while the old one is there), and last you open Data Transfer on the PS5 and choose "Forja".
+
+You can also open a zip that is already decrypted (for example, by GarlicTransfer) from **Open a decrypted zip by
+hand**: Forja looks for zips in this folder and in `Documents/Forja/edited/kcd2/`. There is a command line: `python games/kcd2/tools/kcd2edit.py --help`.
+
+## What is tested on a PS5
+
+All on a "hardware 3" PS5 with firmware 14.42, in December 2026.
+
+| Feature | Status |
+|---|---|
+| Money | Tested |
+| Skills up to level 30, attributes | Tested; Forja adds the perk points of the levels gained |
+| Perk points per skill, per attribute and for the main level (field 125) | Tested |
+| Combos (all 30) | Tested |
+| Vitals up to their maximum (health 100, nourishment 150) | Tested; above that the game puts them back |
+| Fast travel to every place, fog cleared | Tested |
+| Adding items, the best gear (each piece at its own top quality), every key | Tested |
+| Repairing and cleaning what you wear | Untested |
+| Recipes | Off: all of them at once broke a save; one recipe alone loaded |
+| Download, decryption, encryption and send-back from Forja | Tested |
+
+## Item and perk tables
+
+Forja ships no item or perk names. The first time, it offers to download two tables (`items.csv`, `perks.csv`) from
+[kcd2-cheat](https://github.com/pryans/kcd2-cheat), at a fixed version, into `Documents/Forja/tables/kcd2/`. Without
+them, items can still be added by their GUID.
+
+## What is in this folder
+
+| Path | What it is |
+|---|---|
+| `tools/` | `.whs` format (`whs_*.py`, `kcd2.py`), levels, editor (`kcd2edit.py`), page server (`webui.py`) and PS5 profile (`kcd2_ps5.py`) |
+| `ui/` | The web page; `ui/i18n/es.json` is the Spanish translation |
+| `tests/` | A test against a mock GarlicSaves |
+| `FORMAT.md` | Save format and the results of the PS5 tests |
+| `DESIGN.md` | What can be edited, status and next steps |
+| `saves/`, `out/`, `work/` | Local saves and zips (not published) |
+
+## Credits
+
+- Save format: our own research, building on that of Mizkii's KCD2 save editor (MIT).
+
+Forja is not affiliated with Warhorse Studios.

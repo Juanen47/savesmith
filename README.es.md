@@ -1,0 +1,150 @@
+# Forja: editor de partidas de juegos de PS5
+
+[English](README.md) · **Español**
+
+Forja descarga las partidas de tu PS5 por Transferencia de datos, las descifra con GarlicSaves, te deja editarlas en el
+navegador y las devuelve a la consola cifradas. Sin jailbreak ni consola modificada: solo la Transferencia de datos de
+la propia PS5, un ordenador en la misma red y una cuenta gratuita de GarlicSaves. Nace inspirado en
+[Save Garage](https://github.com/NotHGM/save-garage), con un editor propio para cada juego. La aplicación está en
+inglés y en español.
+
+> Úsalo con tus propias partidas y en modo un jugador. Forja guarda la copia original de la PS5 de cada descarga antes de
+> devolver nada.
+
+## Juegos
+
+| Juego | Estado |
+|---|---|
+| Kingdom Come: Deliverance II | Listo: probado en una PS5 (firmware 14.42), función a función abajo |
+| Más juegos | Previstos: el código de transferencia y cifrado es común, y cada juego nuevo solo necesita su editor |
+
+### Kingdom Come: Deliverance II
+
+| Puedes | Probado en una PS5 |
+|---|---|
+| Cambiar el dinero | Sí |
+| Subir habilidades (hasta 30) y atributos, con los puntos de ventaja de los niveles ganados | Sí |
+| Dar puntos de ventaja a cada habilidad, cada atributo y el nivel principal | Sí |
+| Aprender todos los combos, de cada arma y sin armas | Sí |
+| Poner salud, aguante, saciedad y energía al máximo | Sí |
+| Descubrir todos los lugares de viaje rápido y quitar la niebla del mapa | Sí |
+| Añadir cualquier objeto por categoría o nombre, el equipo definitivo de un clic (armadura, espada, arco, ballesta y munición) y todas las llaves | Sí |
+| Reparar y limpiar el equipo que llevas puesto | Aún no |
+| Aprender recetas | Desactivado: añadirlas todas de golpe rompió una partida |
+
+Detalles, formato de las partidas y notas de las pruebas: [games/kcd2](games/kcd2/README.es.md).
+
+## Instalación (Windows)
+
+1. Descarga `Forja-Setup-<versión>.exe` de [Releases](../../releases) y ejecútalo. Se instala solo para tu usuario, en
+   `%LOCALAPPDATA%\Programs\Forja`, sin permisos de administrador, y trae su propio Python: no hace falta instalar nada
+   más.
+2. Abre **Forja** desde el menú Inicio. Arranca en el navegador, en `http://127.0.0.1:8765/`; cerrar la pestaña no lo
+   detiene, y volver a abrir Forja solo te devuelve a la página.
+3. La primera vez que se conecte la PS5, Windows preguntará si Python puede usar la red: permítelo en redes **privadas**.
+   Forja necesita abiertos hacia la PS5 los puertos TCP 1004 y 1005 y UDP 1006.
+
+Tus descargas, emparejamientos y tablas quedan en `Documentos\Forja` y se conservan si desinstalas Forja.
+
+## Cómo funciona
+
+1. **Conectar.** Inicia sesión en GarlicSaves: Forja te muestra un código que confirmas en su web, así que nunca ve tu
+   contraseña. Busca tu PS5 en la red y emparéjala una vez (en la PS5: Ajustes › Sistema › Software del sistema ›
+   Transferencia de datos). Un emparejamiento hecho con GarlicTransfer se puede reutilizar.
+2. **Descargar.** Guarda en el juego, ciérralo y deja la PS5 en la pantalla de inicio. Pulsa **Descargar** y, cuando
+   Forja lo pida, pulsa un segundo el botón de encendido de la consola. Forja copia las partidas por Transferencia de
+   datos y las descifra con GarlicSaves.
+3. **Editar.** Elige una partida y qué cambiar. **Guardar cambios** escribe una copia editada; la descarga no se toca.
+4. **Enviar.** Forja cifra la partida editada con GarlicSaves. Borra la partida del juego en la PS5 (no acepta la nueva
+   mientras esté la vieja), pulsa **Ya la he borrado** y abre Transferencia de datos en la PS5 eligiendo **Forja**.
+
+Los nombres de los objetos, las categorías, el equipo definitivo, las llaves y los combos salen de dos tablas del
+proyecto de la comunidad [kcd2-cheat](https://github.com/pryans/kcd2-cheat). Forja no puede incluirlas, así que la
+primera vez te ofrece descargarlas de allí a tu ordenador (unos 2 MB).
+
+## Si algo falla
+
+| Ves | Qué es |
+|---|---|
+| NW-102254-4 en la PS5, o «GarlicSaves error 502» o un tiempo de espera agotado en el registro de Forja | El servicio de GarlicSaves está caído o lento. Tu partida está bien: espera unos minutos y repite |
+| Forja no encuentra la PS5 | La consola está apagada, en reposo o en otra red. Enciéndela del todo y déjala en la pantalla de inicio |
+| La PS5 no muestra «Forja» en Transferencia de datos | Forja aún no la está esperando: mira el paso que indica Forja (por ejemplo, **Ya la he borrado**) |
+| La PS5 conecta pero no llega nada | El cortafuegos del ordenador bloquea TCP 1004/1005 o UDP 1006, o IPv6 está desactivado (algunos modelos de PS5 envían los datos por IPv6) |
+
+El registro de Forja está en `Documentos\Forja\logs\forja.log`, y cada tarea muestra el suyo en **Ver detalles**.
+
+## Ejecutarlo desde el código
+
+Necesita Python 3.11 o posterior.
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+```powershell
+python games/kcd2/tools/webui.py
+```
+
+### Generar el instalador
+
+Necesita un Python con pip e [Inno Setup 6](https://jrsoftware.org/isinfo.php). El script descarga el Python embebido
+oficial (versión y suma de comprobación fijadas), le añade las dos librerías de Forja y genera
+`dist\Forja-Setup-<versión>.exe`.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File packaging\build.ps1
+```
+
+Al publicar una etiqueta `v<versión>`, GitHub Actions genera el instalador y lo adjunta a una release.
+
+## Estructura
+
+```
+forja.pyw        lanzador: arranca el servidor local y abre el navegador
+core/            común a todos los juegos
+  garlic_client.py   cliente de la API de GarlicSaves (sesión, subida, trabajos)
+  keyrelay.py        las claves de cada transferencia de la PS5, pedidas a GarlicSaves
+  ps5link.py         buscar, emparejar, descargar y devolver (ejecuta vendor/poc)
+  ps5crypt.py        descifrar y cifrar las imágenes de partida
+  flows.py           tareas largas para la página (progreso, registro y códigos de error)
+  games.py           PS5Game: lo que el código común necesita saber de un juego
+  TRANSFER.md        cómo se comporta Forja con la PS5 y casos conocidos
+vendor/poc/      Transferencia de datos de la PS5, de GarlicTransfer (GPL-3.0, sin cambios)
+games/<juego>/   formato de partida, editor, página, pruebas y documentación de cada juego
+  ui/i18n/           traducciones de la página ({"texto en inglés": "traducción"})
+packaging/       instalador: script de build, script de Inno Setup e icono
+```
+
+### Añadir un juego
+
+1. Crea `games/<id>/` con su lector y escritor de partidas.
+2. Define su `PS5Game` (títulos `PPSA…`, imagen de partida `sdimg_…`, copia de seguridad e imágenes que se devuelven sin
+   cambios), como en `games/kcd2/tools/kcd2_ps5.py`.
+3. Pasa ese perfil a `flows.Flows(game)` desde la página del juego.
+
+### Añadir un idioma
+
+La página está escrita en inglés. Un idioma es un archivo, `games/<juego>/ui/i18n/<código>.json`, que asocia cada texto
+en inglés con su traducción; `{0}`, `{1}`… son las partes que cambian. Añade el código y el nombre a `LANGS` en
+`ui/i18n.js`.
+
+## Datos privados
+
+Las partidas y los zips llevan tu ID de cuenta de PSN (en `param.sfo`): no los subas a ningún sitio, tampoco a una
+incidencia. La clave de GarlicSaves se guarda en `~/.forja/garlic.json`, protegida con DPAPI en Windows. `.gitignore`
+deja fuera del repositorio partidas, zips y tablas.
+
+## Créditos y licencia
+
+GPL-3.0 (ver `LICENSE` y `NOTICE`).
+
+- Inspirado en [Save Garage](https://github.com/NotHGM/save-garage) de NotHGM: su flujo de trabajo y los casos que
+  encontraron sus usuarios guiaron Forja. Forja no usa nada de su código.
+- Transferencia con la PS5: los módulos de [GarlicTransfer](https://github.com/earthonion/GarlicTransfer) de earthonion
+  (GPL-3.0), sin cambios, en `vendor/poc`.
+- Claves de cifrado, descifrado y transferencia: la API pública de [GarlicSaves](https://garlicsaves.com).
+- Formato de las partidas de KCD2: investigación propia, a partir de la del
+  [editor de partidas de KCD2 de Mizkii](https://github.com/Mizkii/KCD_2_SaveGAme_Editor) (MIT). Tablas de objetos y
+  ventajas: [kcd2-cheat](https://github.com/pryans/kcd2-cheat), descargadas por cada usuario.
+
+Forja no está afiliado a GarlicSaves, Save Garage, Sony ni a los estudios de los juegos.

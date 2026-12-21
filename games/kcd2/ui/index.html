@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forja · KCD2 save editor</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="icon.svg">
+</head>
+<body>
+<header class="masthead">
+  <div class="brand">
+    <span class="brand-name">Forja</span>
+    <span class="brand-sub" data-i18n="Kingdom Come: Deliverance II saves on PS5">Kingdom Come: Deliverance II saves on PS5</span>
+  </div>
+  <label class="lang"><span class="visually-hidden" data-i18n="Language">Language</span><select id="lang"></select></label>
+  <ol class="steps" id="steps">
+    <li data-step="1"><span class="n">1</span><span data-i18n="Connect">Connect</span></li>
+    <li data-step="2"><span class="n">2</span><span data-i18n="Download">Download</span></li>
+    <li data-step="3"><span class="n">3</span><span data-i18n="Edit">Edit</span></li>
+    <li data-step="4"><span class="n">4</span><span data-i18n="Send">Send</span></li>
+  </ol>
+  <div class="horizon" aria-hidden="true"><span id="sun"></span></div>
+</header>
+
+<main id="app" tabindex="-1"></main>
+
+<footer class="foot">
+  <span data-i18n="Runs on your own computer. Your PS5 talks to it over your home network.">Runs on your own computer. Your PS5 talks to it over your home network.</span>
+  <span><span data-i18n="Free software under the GNU GPL v3, with no warranty.">Free software under the GNU GPL v3, with no warranty.</span>
+    <span data-i18n="Inspired by">Inspired by</span> <a href="https://github.com/NotHGM/save-garage" target="_blank" rel="noopener noreferrer">Save Garage</a> (NotHGM).
+    <span data-i18n="Transfers with">Transfers with</span> <a href="https://github.com/earthonion/GarlicTransfer" target="_blank" rel="noopener noreferrer">GarlicTransfer</a>
+    <span data-i18n="and">and</span> <a href="https://garlicsaves.com" target="_blank" rel="noopener noreferrer">GarlicSaves</a>.</span>
+</footer>
+
+<div class="bar" id="bar" hidden>
+  <div class="bar-text">
+    <strong id="bar-count"></strong>
+    <span id="bar-target"></span>
+    <span class="bar-hint" data-i18n="It is saved as a new copy. The downloaded save is not touched.">It is saved as a new copy. The downloaded save is not touched.</span>
+  </div>
+  <div class="bar-actions">
+    <button class="btn ghost" id="bar-review" data-i18n="Review">Review</button>
+    <button class="btn ghost" id="bar-discard" data-i18n="Discard">Discard</button>
+    <button class="btn primary" id="bar-export">Save changes</button>
+  </div>
+</div>
+
+<dialog id="review">
+  <h2 data-i18n="Pending changes">Pending changes</h2>
+  <ul id="review-list"></ul>
+  <form method="dialog"><button class="btn ghost" data-i18n="Close">Close</button></form>
+</dialog>
+
+<dialog id="ask">
+  <p id="ask-text"></p>
+  <form method="dialog" class="field">
+    <button class="btn primary" value="yes" id="ask-yes"></button>
+    <button class="btn ghost" value="no" id="ask-no" data-i18n="Cancel">Cancel</button>
+  </form>
+</dialog>
+
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
