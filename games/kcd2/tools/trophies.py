@@ -1,5 +1,5 @@
-"""Trophies Forja can leave one step away. The PS5 doesn't let a save award a trophy: the game awards it when its
-condition is met. Counters live in the save's statistics table (kcd2.get_stats); Forja sets them at the goal, so the
+"""Trophies Savesmith can leave one step away. The PS5 doesn't let a save award a trophy: the game awards it when its
+condition is met. Counters live in the save's statistics table (kcd2.get_stats); Savesmith sets them at the goal, so the
 trophy pops on load if the game checks then, or after doing the action once more if it checks when the counter moves. Other trophies need items the player may not have. Story trophies can't be
 prepared from the save.
 

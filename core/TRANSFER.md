@@ -2,9 +2,9 @@
 
 **English** · [Español](TRANSFER.es.md)
 
-How Forja behaves when it talks to the PS5. The cases come from Save Garage's public documentation (its README,
+How Savesmith behaves when it talks to the PS5. The cases come from Save Garage's public documentation (its README,
 `docs/transfer-network.md` and the notes of its copy of GarlicTransfer), which found them with many users. The
-behaviour is reimplemented with our own code on top of GarlicTransfer: there is no Save Garage code in Forja.
+behaviour is reimplemented with our own code on top of GarlicTransfer: there is no Save Garage code in Savesmith.
 
 ## Download (`flows.Flows.start_download`)
 
@@ -31,7 +31,7 @@ In every other case the task ends with a code, and the page explains what happen
 | `power_closed` | The PS5 closed the connection at the power step (`EOFError ... 0/24 bytes`): it went into rest mode or turned off. It needs a full restart; retrying doesn't help. |
 | `power_timeout` | Nobody pressed the button in time. |
 | `console_rejected` | The PS5 turned the request down (for example result 0x12, its own wait for the button running out). |
-| `pairing_rejected` | The PS5 no longer takes the saved pairing; Forja sets it aside and you pair again. |
+| `pairing_rejected` | The PS5 no longer takes the saved pairing; Savesmith sets it aside and you pair again. |
 | `console_timeout` | The PS5 didn't answer. Another tool (GarlicTransfer, Save Garage) may be using Data Transfer. |
 | `key_timeout`, `key_rate_limited`, `key_refused` | GarlicSaves was slow, rate-limited or refused the sign-in. The record of key requests decides (`keyrelay.Derivation`). |
 | `no_save`, `cancelled`, `download_failed` | No saves of the game, cancelled by the user, or any other failure. |
@@ -62,7 +62,7 @@ Pending, in the light of the first real send-back:
   remembers it for that console. With NW-102265-6 the PS5 only takes global IPv6.
 - **Firmware 14.40.** The send-back on 14.40 hung at the 4 MB "Echo" `0x92` (Save Garage issue #126); worth watching.
 - **CE-120064-3** ("nothing to transfer"): the save is still on the PS5. It has to be deleted before sending.
-- **Don't press the PS5's button during the send-back:** Forja does it (`DT_AUTO_POWER`). Pressing it puts it into rest
+- **Don't press the PS5's button during the send-back:** Savesmith does it (`DT_AUTO_POWER`). Pressing it puts it into rest
   mode.
 - **Watchdog:** if the PS5 stops sending data, warn instead of waiting forever.
 - **Windows firewall check**, read-only: TCP 1004-1005 and UDP 1006 on the Private profile, and Network Discovery on.

@@ -1,5 +1,5 @@
 'use strict';
-/* Forja: front end for tools/webui.py. No dependencies, all state in memory. Written in English; T() (i18n.js)
+/* Savesmith: front end for tools/webui.py. No dependencies, all state in memory. Written in English; T() (i18n.js)
    gives each text in the chosen language. */
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -169,7 +169,7 @@ function viewZips() {
   return `
     <button class="btn small ghost" data-act="connect">‹ ${esc(T('Back to Connect'))}</button>
     <h1 class="hero-title">${esc(T('Open a zip'))}</h1>
-    <p class="lead">${esc(T('Open a zip of saves decrypted with GarlicTransfer. Forja never changes it: every save makes a new zip.'))}</p>
+    <p class="lead">${esc(T('Open a zip of saves decrypted with GarlicTransfer. Savesmith never changes it: every save makes a new zip.'))}</p>
     <div class="zips">${list}</div>`;
 }
 
@@ -289,7 +289,7 @@ function panelSkills() {
   const m = state.model;
   return `
     <div class="panel-head"><h2>${esc(T('Skills'))}</h2>${tested()}</div>
-    <p class="panel-intro">${esc(T('The game keeps experience and works out the level when it loads. Forja writes the experience of the level you choose. Levels raised this way give no perk points.'))}</p>
+    <p class="panel-intro">${esc(T('The game keeps experience and works out the level when it loads. Savesmith writes the experience of the level you choose. Levels raised this way give no perk points.'))}</p>
     <div class="levels-actions"><button class="btn" data-act="max-skills">${esc(T('All to 30'))}</button><button class="btn ghost" data-act="reset-skills">${esc(T('Undo'))}</button></div>
     <h3 class="group-title">${esc(T('Skills'))}</h3><div class="rows">${levelRows(m.skills.filter(s => !s.combat), 'skill')}</div>
     <h3 class="group-title">${esc(T('Combat'))}</h3><div class="rows">${levelRows(m.skills.filter(s => s.combat), 'skill')}</div>`;
@@ -395,7 +395,7 @@ function panelRecipes() {
       <div class="field" style="margin-top:12px"><button class="btn${queued && queued === papers.length ? ' primary' : ''}" data-act="recipe-papers" ${papers.length ? '' : 'disabled'}>${esc(queued && queued === papers.length ? T('Will be added') : T('Add the recipe papers ({0})', papers.length))}</button></div>
     </div>
     <div class="note"><strong>${esc(T('Good to know'))}</strong><ul>
-      <li><span class="sign warn"></span><span>${esc(T('Alchemy recipes written straight into the save don’t show in the game, and one of them crashed it, so Forja doesn’t do it.'))}</span></li>
+      <li><span class="sign warn"></span><span>${esc(T('Alchemy recipes written straight into the save don’t show in the game, and one of them crashed it, so Savesmith doesn’t do it.'))}</span></li>
       <li><span class="sign warn"></span><span>${esc(T('What each recipe needs (materials, tools) is in the game’s tables, not in the save: it can’t be made free from here. The alchemist’s and blacksmith’s kits, in Items, are the closest thing.'))}</span></li>
       <li><span class="sign warn"></span><span>${esc(T('The blacksmithing list includes recipes that quests teach you. Learning them early didn’t stop the game from loading.'))}</span></li>
     </ul></div>`;
@@ -417,7 +417,7 @@ function panelTrophies() {
   };
   return `
     <div class="panel-head"><h2>${esc(T('Trophies'))}</h2><span class="sign warn">${esc(T('Partly tested on PS5'))}</span></div>
-    <p class="panel-intro">${esc(T('The PS5 doesn’t let a save award trophies: the game gives each one when its condition is met. Forja leaves some of them one step away, setting the game’s counters just below the goal or adding the items they need. Then you do the last step in the game.'))}</p>
+    <p class="panel-intro">${esc(T('The PS5 doesn’t let a save award trophies: the game gives each one when its condition is met. Savesmith leaves some of them one step away, setting the game’s counters just below the goal or adding the items they need. Then you do the last step in the game.'))}</p>
     <div class="field" style="margin-bottom:16px"><button class="btn" data-act="all-trophies">${esc(T('Prepare them all'))}</button></div>
     ${list.map(card).join('')}
     <div class="note"><strong>${esc(T('Good to know'))}</strong><ul>
@@ -487,7 +487,7 @@ function tablesCard() {
   return `
     <div class="card" style="margin-bottom:24px">
       <h3>${esc(T('Item and perk tables'))}</h3>
-      <p class="label">${T('Item names, categories, the best gear, the keys and the combos need two tables from {0}, a community project. Forja can’t ship them, so it downloads them from there to this computer (about 2 MB, once).', `<a href="${KCD2_CHEAT}" target="_blank" rel="noopener noreferrer">kcd2-cheat</a>`)}</p>
+      <p class="label">${T('Item names, categories, the best gear, the keys and the combos need two tables from {0}, a community project. Savesmith can’t ship them, so it downloads them from there to this computer (about 2 MB, once).', `<a href="${KCD2_CHEAT}" target="_blank" rel="noopener noreferrer">kcd2-cheat</a>`)}</p>
       <div class="field" style="margin-top:12px"><button class="btn primary" data-act="get-tables" ${state.busy ? 'disabled' : ''}>${esc(T('Download the tables'))}</button></div>
     </div>`;
 }
@@ -551,7 +551,7 @@ function panelItems() {
   const more = c.total > c.items.length ? `<p class="label">${esc(T('Showing {0} of {1}. Type part of the name to narrow it down.', c.items.length, c.total))}</p>` : '';
   return `
     <div class="panel-head"><h2>${esc(T('Items'))}</h2>${tested()}</div>
-    <p class="panel-intro">${esc(T('Search an item by its name (in English, or in Spanish when Forja is in Spanish) or by its ID, or browse a category, and add it to the inventory. If you already have one of that item, Forja copies it, which is what was tested on a PS5.'))}</p>
+    <p class="panel-intro">${esc(T('Search an item by its name (in English, or in Spanish when Savesmith is in Spanish) or by its ID, or browse a category, and add it to the inventory. If you already have one of that item, Savesmith copies it, which is what was tested on a PS5.'))}</p>
     <div class="card" style="margin-bottom:24px">
       <h3>${esc(T('What you wear ({0})', worn.length))}</h3>
       <p class="label">${esc(T('Condition of each piece: 100 % is as new. Repairing puts the worn pieces back to 100 % and washes off dirt and blood, as a smith and a bath would. Only values the save already holds are rewritten, so it doesn’t grow.'))} ${esc(T('Untested on PS5'))}.</p>
@@ -675,7 +675,7 @@ document.addEventListener('click', async e => {
     case 'zips': if (changeList().length && !await ask(T('Discard the changes you haven’t saved?'), T('Discard'))) return; state.view = 'zips'; resetChanges(); return init();
     case 'connect': if (changeList().length && !await ask(T('Discard the changes you haven’t saved?'), T('Discard'))) return; state.view = 'connect'; resetChanges(); return init();
     case 'signin': return flowAction('/api/garlic/signin');
-    case 'signout': if (await ask(T('Sign Forja out of GarlicSaves?'), T('Sign out'))) await flowAction('/api/garlic/signout'); return;
+    case 'signout': if (await ask(T('Sign Savesmith out of GarlicSaves?'), T('Sign out'))) await flowAction('/api/garlic/signout'); return;
     case 'discover': return flowAction('/api/ps5/discover', { target: $('#ps5-ip')?.value.trim() || null });
     case 'pair': return flowAction('/api/ps5/pair');
     case 'gt-pairing': return flowAction('/api/ps5/use-gt-pairing');
@@ -798,12 +798,12 @@ const CANCELLABLE = ['starting', 'connecting', 'retrying', 'power', 'reading_lis
 const POWER_STUCK_AFTER = 90;     // seconds at the power step before the page says what to check
 const RESTART_PS5 = 'Restart the PS5 from Control Center › Power › Restart PS5 (if it is off or in rest mode, turn it on with its button).';
 const HOME_READY = 'Wait for the home screen, with Kingdom Come: Deliverance II closed.';
-const PRESS_ONE_SECOND = 'When Forja asks, press the console’s power button (not the PS button on the controller) for one second and let go. It beeps when you let go; if you hold it, the PS5 turns off.';
+const PRESS_ONE_SECOND = 'When Savesmith asks, press the console’s power button (not the PS button on the controller) for one second and let go. It beeps when you let go; if you hold it, the PS5 turns off.';
 const AGAIN = 'Click Download again.';
 // what each failure means and how to get past it, by the code core/flows.py gives
 const ERRORS = {
   power_closed: { title: 'The PS5 closed the connection at the power button step',
-    why: 'The PS5 ended the download while Forja waited for its button. It happens when it goes into rest mode or turns off, for example when the button is held down. Until it is on again no retry can reach it, so Forja doesn’t try by itself.',
+    why: 'The PS5 ended the download while Savesmith waited for its button. It happens when it goes into rest mode or turns off, for example when the button is held down. Until it is on again no retry can reach it, so Savesmith doesn’t try by itself.',
     steps: [RESTART_PS5, HOME_READY, AGAIN, PRESS_ONE_SECOND] },
   power_timeout: { title: 'The wait for the power button ran out',
     why: 'The PS5 waited for its button to be pressed and it didn’t come in time.',
@@ -813,7 +813,7 @@ const ERRORS = {
     steps: ['On the PS5, sign in with the user who has the save and who paired.', HOME_READY, 'Click Download and, as soon as it asks, press the power button for one second.',
       ['If it stays the same: {0}', RESTART_PS5], 'If it still does: pair the PS5 again.'] },
   pairing_rejected: { title: 'The PS5 no longer takes this pairing',
-    why: 'The PS5 refused the saved pairing (for example after a reset or a change of user). Forja has set it aside.',
+    why: 'The PS5 refused the saved pairing (for example after a reset or a change of user). Savesmith has set it aside.',
     steps: ['Click Pair and, on the PS5, choose “GarlicTransfer Pairing” in Data Transfer.', 'Then click Download again.'] },
   console_changed: { title: 'This PS5 isn’t the one that was paired',
     why: 'The console that answers at that address has another identity.',
@@ -822,13 +822,13 @@ const ERRORS = {
     why: 'The PS5 didn’t answer in time.',
     steps: ['Go back to the PS5 home screen.', 'Close any other transfer tool on the PC (GarlicTransfer, Save Garage…): only one can use Data Transfer.', AGAIN] },
   key_timeout: { title: 'GarlicSaves took too long to give the keys',
-    why: 'The GarlicSaves servers that work out the transfer keys were busy. Forja already tried once more. Nothing is wrong with your PS5.',
+    why: 'The GarlicSaves servers that work out the transfer keys were busy. Savesmith already tried once more. Nothing is wrong with your PS5.',
     steps: ['Wait a minute.', AGAIN] },
   key_rate_limited: { title: 'GarlicSaves asks to slow down',
     why: 'GarlicSaves takes only so many requests a minute from each sign-in.',
     steps: ['Wait a minute.', AGAIN] },
   key_refused: { title: 'GarlicSaves turned your sign-in down',
-    why: 'Forja’s sign-in at GarlicSaves expired or was closed (for example by signing in on a fourth installation).',
+    why: 'Savesmith’s sign-in at GarlicSaves expired or was closed (for example by signing in on a fourth installation).',
     steps: ['Sign out and sign in to GarlicSaves again.', AGAIN] },
   not_signed_in: { title: 'Sign in to GarlicSaves first', why: 'The transfer keys come from GarlicSaves.', steps: ['Sign in to GarlicSaves.'] },
   no_save: { title: 'There are no Kingdom Come: Deliverance II saves on this PS5', why: 'The PS5 lists no save of the game.',
@@ -836,7 +836,7 @@ const ERRORS = {
   no_space: { title: 'There isn’t enough room on the disk', why: 'A download needs about 2 GB free (the PS5’s files, their copy and the decrypted zip).',
     steps: ['Free some space on the Documents drive.', AGAIN] },
   cancelled: { title: 'Cancelled', why: 'You cancelled it. If the PS5 stayed in Data Transfer, leave it from its screen.', steps: [] },
-  no_backup: { title: 'The original copy is missing from this PC', why: 'Forja sends nothing without the PS5’s copy here. Don’t delete anything on the console.', steps: ['Download the save from the PS5 again and edit it once more.'] },
+  no_backup: { title: 'The original copy is missing from this PC', why: 'Savesmith sends nothing without the PS5’s copy here. Don’t delete anything on the console.', steps: ['Download the save from the PS5 again and edit it once more.'] },
   download_failed: { title: 'The download didn’t finish', why: 'The details say where it stopped.',
     steps: ['Go back to the PS5 home screen.', AGAIN, ['If it happens again: {0}', RESTART_PS5]] },
 };
@@ -902,10 +902,10 @@ function viewConnect() {
       <button class="btn ghost small" data-act="signout" ${busy ? 'disabled' : ''}>${esc(T('Sign out'))}</button>`
     : g.signin ? `
       <p>${T('Open {0} and enter this code:', `<a href="${esc(g.signin.verification_uri)}" target="_blank" rel="noopener noreferrer">${esc(g.signin.verification_uri)}</a>`)}</p>
-      <p class="code">${esc(g.signin.user_code)}</p><p class="label">${esc(T('You type your password only on the GarlicSaves site; Forja never sees it.'))}</p>`
+      <p class="code">${esc(g.signin.user_code)}</p><p class="label">${esc(T('You type your password only on the GarlicSaves site; Savesmith never sees it.'))}</p>`
     : `<p>${esc(T('GarlicSaves decrypts and encrypts the saves and gives the keys of each transfer. You need a free account.'))}</p>
       <button class="btn primary" data-act="signin" ${busy ? 'disabled' : ''}>${esc(T('Sign in to GarlicSaves'))}</button>
-      <p class="label">${esc(T('Each account allows 3 installations (GarlicTransfer, Save Garage, Forja…). A fourth one closes the oldest.'))}</p>`;
+      <p class="label">${esc(T('Each account allows 3 installations (GarlicTransfer, Save Garage, Savesmith…). A fourth one closes the oldest.'))}</p>`;
   const consoles = (f.consoles || []).map(x => `
       <button class="console${c && c.hostId === x.hostId ? ' on' : ''}" data-console="${esc(x.hostId)}" aria-pressed="${!!(c && c.hostId === x.hostId)}">
         <strong data-no-i18n>${esc(x.name)}</strong><small>${esc(x.host)} · firmware ${esc(x.firmware)}</small></button>`).join('');
@@ -921,7 +921,7 @@ function viewConnect() {
                 : `<button class="btn small" data-lib="${esc(l.library.split(/[\\/]/).pop())}" ${!g.signedIn || busy ? 'disabled' : ''}>${esc(T('Decrypt'))}</button>`}</div>`).join('');
   return `
     <h1 class="hero-title">${esc(T('Connect your PS5'))}</h1>
-    <p class="lead">${esc(T('Forja downloads your saves over the PS5’s Data Transfer, decrypts them with GarlicSaves, lets you edit them and sends them back encrypted. No jailbreak.'))}</p>
+    <p class="lead">${esc(T('Savesmith downloads your saves over the PS5’s Data Transfer, decrypts them with GarlicSaves, lets you edit them and sends them back encrypted. No jailbreak.'))}</p>
     ${taskCard()}
     <div class="cols connect">
       <div class="card"><h3>1. GarlicSaves</h3>${garlic}</div>
@@ -934,7 +934,7 @@ function viewConnect() {
       </div>
     </div>
     <div class="feature" style="margin-top:20px">
-      <div><h3>${esc(T('3. Download saves'))}</h3><p>${esc(T('First: save in the game, close it and leave the PS5 on its home screen. Forja downloads the KCD2 saves (about 530 MB) and decrypts them; it takes a few minutes. During the download it asks you to press the console’s power button for one second.'))}</p></div>
+      <div><h3>${esc(T('3. Download saves'))}</h3><p>${esc(T('First: save in the game, close it and leave the PS5 on its home screen. Savesmith downloads the KCD2 saves (about 530 MB) and decrypts them; it takes a few minutes. During the download it asks you to press the console’s power button for one second.'))}</p></div>
       <button class="btn primary" data-act="download" ${canDownload ? '' : 'disabled'}>${esc(T('Download'))}</button>
     </div>
     ${libs ? `<h2 class="section-title">${esc(T('Earlier downloads'))}</h2><div class="list">${libs}</div>` : ''}
@@ -945,13 +945,13 @@ function viewSend(r) {
   const t = state.flow?.task;
   return `
     <h1 class="hero-title">${esc(T('Changes saved'))}</h1>
-    <p class="lead">${esc(T('Now Forja encrypts the save with GarlicSaves and sends it to your PS5.'))}</p>
+    <p class="lead">${esc(T('Now Savesmith encrypts the save with GarlicSaves and sends it to your PS5.'))}</p>
     ${t && t.kind === 'send' ? taskCard() : ''}
     <div class="card done-card" style="margin-top:20px">
       <h3>${esc(T('How the send-back goes'))}</h3>
-      <ol><li>${esc(T('Forja encrypts the save with GarlicSaves. Don’t delete anything on the PS5 yet.'))}</li>
-        <li>${esc(T('Once it is encrypted, Forja asks you to delete the KCD2 save on the PS5 (the console only takes the new one when the old one is gone). Your original copy stays on this PC.'))}</li>
-        <li>${esc(T('Then, on the PS5, open Settings › System › System Software › Data Transfer and choose “Forja”. Don’t press the power button: Forja does it by itself.'))}</li></ol>
+      <ol><li>${esc(T('Savesmith encrypts the save with GarlicSaves. Don’t delete anything on the PS5 yet.'))}</li>
+        <li>${esc(T('Once it is encrypted, Savesmith asks you to delete the KCD2 save on the PS5 (the console only takes the new one when the old one is gone). Your original copy stays on this PC.'))}</li>
+        <li>${esc(T('Then, on the PS5, open Settings › System › System Software › Data Transfer and choose “Savesmith”. Don’t press the power button: Savesmith does it by itself.'))}</li></ol>
       <h3 style="margin-top:18px">${esc(T('Changes'))}</h3><ul>${r.log.map(l => `<li>${esc(T(l))}</li>`).join('')}</ul>
       <div class="field" style="margin-top:18px">
         <button class="btn primary" data-act="send" ${t && t.running ? 'disabled' : ''}>${esc(T('Encrypt and send to the PS5'))}</button>

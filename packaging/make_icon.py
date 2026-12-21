@@ -1,4 +1,4 @@
-"""Draws forja.ico from the same shapes as games/kcd2/ui/icon.svg (no image library needed).
+"""Draws savesmith.ico from the same shapes as games/kcd2/ui/icon.svg (no image library needed).
 
 Run: python packaging/make_icon.py
 """
@@ -87,7 +87,7 @@ def main():
     for s, p in zip(sizes, pngs):
         dirs += struct.pack('<BBBBHHII', s % 256, s % 256, 0, 0, 1, 32, len(p), off)
         off += len(p)
-    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'forja.ico')
+    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'savesmith.ico')
     with open(out, 'wb') as f:
         f.write(head + dirs + b''.join(pngs))
     with open(out[:-4] + '-256.png', 'wb') as f:

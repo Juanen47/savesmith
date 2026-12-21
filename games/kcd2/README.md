@@ -2,10 +2,10 @@
 
 **English** · [Español](README.es.md)
 
-Forja's editor for KCD2: money, skills, attributes, perk points, combos, vitals, the map and items. Requirements, setup and general credits are in the
+Savesmith's editor for KCD2: money, skills, attributes, perk points, combos, vitals, the map and items. Requirements, setup and general credits are in the
 [main README](../../README.md).
 
-> Use it with your own saves and in single-player. Forja keeps the PS5's original copy before it sends anything.
+> Use it with your own saves and in single-player. Savesmith keeps the PS5's original copy before it sends anything.
 
 ## Use
 
@@ -17,19 +17,19 @@ python games/kcd2/tools/webui.py
 
 It opens in the browser and listens only on `127.0.0.1:8765`. Pick the language at the top right.
 
-1. **Connect.** Sign in to GarlicSaves (you type the code on its site; Forja never sees your password), find the PS5 and
+1. **Connect.** Sign in to GarlicSaves (you type the code on its site; Savesmith never sees your password), find the PS5 and
    pair it once: on the PS5, Settings › System › System Software › Data Transfer › "GarlicTransfer Pairing". If you
-   already paired it with GarlicTransfer, Forja can reuse that pairing.
-2. **Download.** Leave the PS5 on its home screen with the game closed and click Download. When Forja asks, press the
-   console's power button for one second. If several PS5 users have saves, you choose the profile. Forja downloads and
-   decrypts the saves into `Documents/Forja/downloads/kcd2/` and keeps the originals in `original/`.
+   already paired it with GarlicTransfer, Savesmith can reuse that pairing.
+2. **Download.** Leave the PS5 on its home screen with the game closed and click Download. When Savesmith asks, press the
+   console's power button for one second. If several PS5 users have saves, you choose the profile. Savesmith downloads and
+   decrypts the saves into `Documents/Savesmith/downloads/kcd2/` and keeps the originals in `original/`.
 3. **Edit.** Choose the save and the changes, and click **Save changes**. It is saved as a copy; the download is not
    touched.
-4. **Send.** Forja encrypts the edited save. Then it asks you to delete the KCD2 save on the PS5 (the console won't take
-   the new one while the old one is there), and last you open Data Transfer on the PS5 and choose "Forja".
+4. **Send.** Savesmith encrypts the edited save. Then it asks you to delete the KCD2 save on the PS5 (the console won't take
+   the new one while the old one is there), and last you open Data Transfer on the PS5 and choose "Savesmith".
 
 You can also open a zip that is already decrypted (for example, by GarlicTransfer) from **Open a decrypted zip by
-hand**: Forja looks for zips in this folder and in `Documents/Forja/edited/kcd2/`. There is a command line: `python games/kcd2/tools/kcd2edit.py --help`.
+hand**: Savesmith looks for zips in this folder and in `Documents/Savesmith/edited/kcd2/`. There is a command line: `python games/kcd2/tools/kcd2edit.py --help`.
 
 ## What is tested on a PS5
 
@@ -38,7 +38,7 @@ All on a "hardware 3" PS5 with firmware 14.42, in December 2026.
 | Feature | Status |
 |---|---|
 | Money | Tested |
-| Skills up to level 30, attributes | Tested; Forja adds the perk points of the levels gained |
+| Skills up to level 30, attributes | Tested; Savesmith adds the perk points of the levels gained |
 | Perk points per skill, per attribute and for the main level (field 125) | Tested |
 | Combos (all 30) | Tested |
 | Vitals up to their maximum (health 100, nourishment 150) | Tested; above that the game puts them back |
@@ -50,12 +50,12 @@ All on a "hardware 3" PS5 with firmware 14.42, in December 2026.
 | Alchemist's and blacksmith's kits | Tested |
 | Trophies that pop on load: Under Pressure, Weapon of Choice, Nimble Fingers, Reforged, High Noon, Overkill, Bohemian Sniper | Tested |
 | Codex entries | Not offered: all of them at once crashed the game; two of the three thirds did too |
-| Download, decryption, encryption and send-back from Forja | Tested |
+| Download, decryption, encryption and send-back from Savesmith | Tested |
 
 ## Item and perk tables
 
-Forja ships no item or perk names. The first time, it offers to download two tables (`items.csv`, `perks.csv`) from
-[kcd2-cheat](https://github.com/pryans/kcd2-cheat), at a fixed version, into `Documents/Forja/tables/kcd2/`. Without
+Savesmith ships no item or perk names. The first time, it offers to download two tables (`items.csv`, `perks.csv`) from
+[kcd2-cheat](https://github.com/pryans/kcd2-cheat), at a fixed version, into `Documents/Savesmith/tables/kcd2/`. Without
 them, items can still be added by their GUID.
 
 ## What is in this folder
@@ -73,4 +73,4 @@ them, items can still be added by their GUID.
 
 - Save format: our own research, building on that of Mizkii's KCD2 save editor (MIT).
 
-Forja is not affiliated with Warhorse Studios.
+Savesmith is not affiliated with Warhorse Studios.

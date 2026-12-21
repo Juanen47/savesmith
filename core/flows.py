@@ -22,6 +22,14 @@ LIMIT_WAIT, LIMIT_MAX = 60, 75   # a rate-limited key request: wait its Retry-Af
 DOWNLOAD_ROOM = 2 << 30     # free bytes a download needs: the PS5's files, the decrypted zip and the backup
 
 
+
+META = 'savesmith.json'          # a download's metadata; 'forja.json' in downloads made before the rename (0.1.0)
+
+
+def meta_file(lib):
+    lib = Path(lib)
+    return lib / META if (lib / META).exists() or not (lib / 'forja.json').exists() else lib / 'forja.json'
+
 class Busy(Exception):
     pass
 
@@ -312,7 +320,7 @@ class Flows:
             meta = {'console': c, 'owner': entry['owner'], 'userName': entry['userName'], 'title': entry['title'],
                     'entryId': entry['id'], 'images': str(imgs),
                     'downloaded': dt.datetime.now().isoformat(timespec='seconds')}
-            (lib / 'forja.json').write_text(json.dumps(meta, indent=2), 'utf-8')
+            (lib / META).write_text(json.dumps(meta, indent=2), 'utf-8')
             return self._decrypt(t, lib, imgs)
         return self._start('download', run)
 
@@ -438,7 +446,7 @@ class Flows:
         lib = Path(lib)
 
         def run(t):
-            meta = json.loads((lib / 'forja.json').read_text('utf-8'))
+            meta = json.loads(meta_file(lib).read_text('utf-8'))
             return self._decrypt(t, lib, Path(meta['images']))
         return self._start('decrypt', run)
 
@@ -451,7 +459,7 @@ class Flows:
 
     def send(self, lib, edited_zip):
         lib = Path(lib)
-        meta = json.loads((lib / 'forja.json').read_text('utf-8'))
+        meta = json.loads(meta_file(lib).read_text('utf-8'))
         console = meta['console']
 
         def run(t):
@@ -481,8 +489,8 @@ class Flows:
                 pass
             if self.cancelled.is_set() or self.chosen != 'deleted':
                 raise Failure('cancelled', 'send cancelled before anything was deleted; the PS5 keeps its save')
-            self._say(t, 'sending', 'On the PS5: Settings › System › System Software › Data Transfer, then choose “Forja”. '
-                      'Don’t press the power button: Forja does it by itself.')
+            self._say(t, 'sending', 'On the PS5: Settings › System › System Software › Data Transfer, then choose “Savesmith”. '
+                      'Don’t press the power button: Savesmith does it by itself.')
             L.upload(console, relay, lib, meta['owner'], meta['title'], meta['entryId'], meta.get('userName'),
                      lambda e: self._say(t, 'done' if e.get('type') == 'done' else None, e.get('message'))
                      if e.get('message') else None,
@@ -529,13 +537,13 @@ def _sha256(path):
 
 
 def libraries(game):
-    """The game's downloads made by Forja, newest first: [{'library', 'zip', 'edited': [...], 'meta'}]."""
+    """The game's downloads made by Savesmith, newest first: [{'library', 'zip', 'edited': [...], 'meta'}]."""
     root = L.downloads_root(game.id)
     out = []
     if not root.is_dir():
         return out
     for d in sorted(root.iterdir(), reverse=True):
-        mf = d / 'forja.json'
+        mf = meta_file(d)
         if not mf.is_file():
             continue
         try:

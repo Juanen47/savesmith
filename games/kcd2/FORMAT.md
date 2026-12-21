@@ -92,7 +92,7 @@ as binary little-endian (`bytes_le`). Each stack of coins is a record:
 - `tools/money_scan.py "path/*.whs"` lists the stacks of each save.
 - **Tested on PS5 (test01, 20 Dec 2026)**: save396 with the u32 changed from 19908 to 77777 loaded, and the game showed
   about 7,777.8 groschen. The u32 is in **tenths of a groschen** (the game shows value / 10, rounded). `KCD2Save.groschen`
-  works in groschen with one decimal. On 21 Dec 2026 a save edited to 8,888.8 and sent back by Forja loaded with 8,888.8.
+  works in groschen with one decimal. On 21 Dec 2026 a save edited to 8,888.8 and sent back by Savesmith loaded with 8,888.8.
 - That load also confirms that **the game takes a re-compressed .whs** (another zlib), with no checksum in the way.
 
 ## Tools
@@ -102,7 +102,7 @@ as binary little-endian (`bytes_le`). Each stack of coins is a record:
   implementation), and the PS5 loads it all the same.
 
 ## Pending
-1. Check on the PS5 that the perk points Forja writes show up and can be spent.
+1. Check on the PS5 that the perk points Savesmith writes show up and can be spent.
 2. Confirm which of the 6 values of `5003` is each vital (health, stamina, nourishment…).
-3. Find out whether the `sce_bu_` copy has to change too or `playline0` is enough (for now Forja edits `playline0`, and
+3. Find out whether the `sce_bu_` copy has to change too or `playline0` is enough (for now Savesmith edits `playline0`, and
    the PS5 loads the save).

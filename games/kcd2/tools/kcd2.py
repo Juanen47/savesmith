@@ -474,7 +474,7 @@ def _emit_body(node):
 
 def _fog_regions(save):
     """[(child node, name, state, grid bytes or None)] per region. After the name: u32 state; 0 = a grid follows
-    (u16 1600 + u32 len + grid), 2 = the whole region explored (what the game wrote after Forja cleared the fog)."""
+    (u16 1600 + u32 len + grid), 2 = the whole region explored (what the game wrote after Savesmith cleared the fog)."""
     parent = _path(save, MAP_FOG)
     out = []
     for c in (parent.children if parent is not None and parent.children else []):

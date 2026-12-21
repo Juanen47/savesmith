@@ -1,4 +1,4 @@
-Forja — save editor for PS5 games
+Savesmith — save editor for PS5 games
 Copyright (C) 2026 Juan Enrique López Monteagudo
 Licensed under the GNU General Public License v3.0 (see LICENSE).
 
@@ -6,11 +6,11 @@ Includes, unchanged, the PS5 Data Transfer modules of GarlicTransfer by earthoni
 (https://github.com/earthonion/GarlicTransfer), GPL-3.0, in vendor/poc (see vendor/README.md).
 
 Decryption, encryption and transfer keys are provided by the GarlicSaves service (https://garlicsaves.com),
-used through its public API; Forja is not affiliated with GarlicSaves, Save Garage, Warhorse Studios or Sony.
+used through its public API; Savesmith is not affiliated with GarlicSaves, Save Garage, Warhorse Studios or Sony.
 
 Save-format findings build on the public research of Mizkii's KCD2 save editor (MIT).
 
-Item and perk names for KCD2 come from kcd2-cheat by pryans (https://github.com/pryans/kcd2-cheat); Forja does not
+Item and perk names for KCD2 come from kcd2-cheat by pryans (https://github.com/pryans/kcd2-cheat); Savesmith does not
 ship them: each user's copy downloads them from that repository.
 
 The Windows installer bundles the official embeddable Python (Python Software Foundation License; its LICENSE.txt is in

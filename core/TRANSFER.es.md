@@ -2,9 +2,9 @@
 
 [English](TRANSFER.md) · **Español**
 
-Cómo se comporta Forja al hablar con la PS5. Los casos salen de la documentación pública de Save Garage (su README,
+Cómo se comporta Savesmith al hablar con la PS5. Los casos salen de la documentación pública de Save Garage (su README,
 `docs/transfer-network.md` y las notas de su copia de GarlicTransfer), que los encontró con muchos usuarios. El
-comportamiento está reimplementado con código propio sobre GarlicTransfer: no hay código de Save Garage en Forja.
+comportamiento está reimplementado con código propio sobre GarlicTransfer: no hay código de Save Garage en Savesmith.
 
 ## Descarga (`flows.Flows.start_download`)
 
@@ -30,7 +30,7 @@ En el resto de casos la tarea termina con un código, y la interfaz explica qué
 | `power_closed` | La PS5 cerró la conexión en el paso del botón (`EOFError ... 0/24 bytes`): entró en reposo o se apagó. Hay que reiniciarla del todo; reintentar no sirve. |
 | `power_timeout` | Nadie pulsó el botón a tiempo. |
 | `console_rejected` | La PS5 rechazó la petición (por ejemplo, resultado 0x12, que se agote su propia espera del botón). |
-| `pairing_rejected` | La PS5 ya no acepta el emparejamiento guardado; Forja lo aparta y hay que emparejar. |
+| `pairing_rejected` | La PS5 ya no acepta el emparejamiento guardado; Savesmith lo aparta y hay que emparejar. |
 | `console_timeout` | La PS5 no contestó. Puede que otra herramienta (GarlicTransfer, Save Garage) esté usando la Transferencia de datos. |
 | `key_timeout`, `key_rate_limited`, `key_refused` | GarlicSaves tardó, limitó o rechazó la sesión. Lo decide el registro de peticiones de claves (`keyrelay.Derivation`). |
 | `no_save`, `cancelled`, `download_failed` | Sin partidas del juego, cancelada por el usuario, o cualquier otro fallo. |
@@ -62,7 +62,7 @@ Pendiente, a la vista de la primera prueba real de envío:
 - **Firmware 14.40.** El envío en 14.40 se quedaba en el «Echo» `0x92` de 4 MB (issue #126 de Save Garage); conviene
   vigilarlo en 14.42.
 - **CE-120064-3** («nada que transferir»): la partida sigue en la PS5. Hay que borrarla antes de enviar.
-- **Durante el envío no se pulsa el botón de la PS5:** lo hace Forja (`DT_AUTO_POWER`). Pulsarlo la pone en reposo.
+- **Durante el envío no se pulsa el botón de la PS5:** lo hace Savesmith (`DT_AUTO_POWER`). Pulsarlo la pone en reposo.
 - **Watchdog:** si la PS5 deja de mandar datos, avisar en vez de esperar sin fin.
 - **Comprobación del cortafuegos de Windows**, solo lectura: TCP 1004-1005 y UDP 1006 en el perfil Privado, y
   Detección de redes activada.

@@ -39,7 +39,7 @@ seguras y probadas a un editor de todos los datos para usuarios avanzados.
 2. **Modo dios.** Identificar las vitales de `5003` (salud, aguante, saciedad, energía…) con una partida de valores
    conocidos, y probar valores por encima del máximo, etiquetados como experimentales.
 3. **Catálogo de objetos por categorías.** Leer los nombres y las categorías (armas, armaduras, pociones, comida,
-   libros…) de las tablas del juego, y mostrar el catálogo por categorías. Las tablas son del juego: Forja no las
+   libros…) de las tablas del juego, y mostrar el catálogo por categorías. Las tablas son del juego: Savesmith no las
    publica; el jugador las genera en local.
 4. **Ventajas.** Desbloquearlas desde una lista, con su nombre y avisos de incompatibilidad. Limitar los puntos de
    cada habilidad a las ventajas que le quedan: hace falta la tabla ventaja → habilidad, que está en las tablas del

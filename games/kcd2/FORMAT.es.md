@@ -89,7 +89,7 @@ guardado en binario little-endian (`bytes_le`). Cada pila de monedas es un regis
 - **Probado en PS5 (test01, 20/12/2026)**: save396 con el u32 cambiado de 19908 a 77777 cargó, y el juego mostró unos
   7.777,8 groschen. El u32 está en **décimas de groschen** (el juego muestra valor / 10). Pendiente aclarar la
   diferencia de 0,1: el usuario lo vio en la propia save396 (77777 / 10 = 7.777,7, pero el juego mostró 7.777,8).
-  `KCD2Save.groschen` trabaja en groschen con un decimal. El 21/12/2026, una partida editada a 8.888,8 y enviada por Forja
+  `KCD2Save.groschen` trabaja en groschen con un decimal. El 21/12/2026, una partida editada a 8.888,8 y enviada por Savesmith
   cargó con 8.888,8.
 - La carga confirma también que **el juego acepta un .whs re-comprimido** con otro zlib, sin checksum que lo impida.
 
@@ -100,7 +100,7 @@ guardado en binario little-endian (`bytes_le`). Cada pila de monedas es un regis
   (otra implementación de zlib), y la PS5 lo carga igual.
 
 ## Pendiente
-1. Comprobar en la PS5 que los puntos de ventaja que escribe Forja aparecen y se pueden gastar.
+1. Comprobar en la PS5 que los puntos de ventaja que escribe Savesmith aparecen y se pueden gastar.
 2. Confirmar cuál de los 6 valores de `5003` es cada vital (salud, aguante, saciedad…).
-3. Averiguar si hay que tocar también la copia `sce_bu_` o si basta con `playline0` (de momento Forja edita
+3. Averiguar si hay que tocar también la copia `sce_bu_` o si basta con `playline0` (de momento Savesmith edita
    `playline0`, y la PS5 carga la partida).

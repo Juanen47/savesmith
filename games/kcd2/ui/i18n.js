@@ -1,12 +1,12 @@
 'use strict';
-/* Forja translations. The page is written in English; T(text, ...args) gives the chosen language's text.
+/* Savesmith translations. The page is written in English; T(text, ...args) gives the chosen language's text.
    Each language other than English has i18n/<code>.json: {"English text": "translation"}, where {0}, {1}, ... stand for
    the parts that change (numbers, names). A text the server built (task messages) is matched against those templates.
    Item names have their own file, i18n/items.<code>.json ({"English name": "name"}), read by I18N.item(name): they are
-   Forja's translations, not the game's own. Other names from the save or the console (places, PSN names) stay as they are. */
+   Savesmith's translations, not the game's own. Other names from the save or the console (places, PSN names) stay as they are. */
 const I18N = (() => {
   const LANGS = [['en', 'English'], ['es', 'Español']];
-  const KEY = 'forja-language';
+  const KEY = 'savesmith-language', OLD_KEY = 'forja-language';   // Forja: the name up to 0.1.0
   const LOCALE = { en: 'en-GB', es: 'es-ES' };
   let lang = 'en', dict = {}, items = {}, templates = [];
 
@@ -27,7 +27,7 @@ const I18N = (() => {
 
   function chosen() {
     try {
-      const saved = localStorage.getItem(KEY);
+      const saved = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY);
       if (LANGS.some(([c]) => c === saved)) return saved;
     } catch { /* storage off: use the browser's language */ }
     return (navigator.language || '').toLowerCase().startsWith('es') ? 'es' : 'en';
@@ -46,7 +46,7 @@ const I18N = (() => {
     // the page's fixed texts: an element's English text (or attribute) is kept in data-i18n / data-i18n-<attr>
     document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = T(el.dataset.i18n); });
     document.querySelectorAll('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', T(el.dataset.i18nAria)));
-    document.title = T('Forja · KCD2 save editor');
+    document.title = T('Savesmith · KCD2 save editor');
   }
 
   async function set(code) {

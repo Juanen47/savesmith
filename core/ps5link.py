@@ -9,7 +9,7 @@ does (electron/main.cjs), with the key oracle pointed at keyrelay.KeyRelay (Garl
                         entries on stdin, then {"action": "finish"} (the PS5 reboots out of Data Transfer)
   upload(...)           python -m poc.dt_metadata ... then python -m poc.dt_source (the PC acts as the source PS5)
 
-Data lives in ~/Documents/Forja (DATA): pairings/<HOSTID>-<FW>/pairing-prefix.bin (shared by every game),
+Data lives in ~/Documents/Savesmith (DATA): pairings/<HOSTID>-<FW>/pairing-prefix.bin (shared by every game),
 downloads/<game>/<stamp>/ (the download
 library: Transfer-Metadata/ and Saves/<user>/<title>/sdimg_*).
 """
@@ -24,10 +24,23 @@ import sys
 import threading
 from pathlib import Path
 
+
+def moved_dir(new, old):
+    """`new`, after moving `old` there once if only `old` exists (Savesmith was called Forja up to 0.1.0). If the move
+    fails (a file is open), `old` is used as it is, so nothing is lost."""
+    if not os.path.exists(new) and os.path.isdir(old):
+        try:
+            os.rename(old, new)
+        except OSError:
+            return old
+    return new
+
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent              # the repository: core/, vendor/, games/
 VENDOR = ROOT / 'vendor'
-DATA = Path(os.environ.get('FORJA_DATA') or Path.home() / 'Documents' / 'Forja')
+DATA = Path(os.environ.get('SAVESMITH_DATA') or moved_dir(str(Path.home() / 'Documents' / 'Savesmith'),
+                                                         str(Path.home() / 'Documents' / 'Forja')))
 NOWIN = 0x08000000 if os.name == 'nt' else 0
 GT_PAIRINGS = Path(os.environ.get('APPDATA', '')) / 'garlic-transfer' / 'pairings'
 
@@ -248,7 +261,7 @@ def images_dir(library, owner, title):
 
 
 # ---- send-back
-def upload(console, relay, library, owner, title, entry_id, user_name, on_event, on_log, host_name='Forja'):
+def upload(console, relay, library, owner, title, entry_id, user_name, on_event, on_log, host_name='Savesmith'):
     """Send the save entry in `library` (its images already replaced by the edited, encrypted ones) to the PS5."""
     library = Path(library)
     meta_dir = library / 'Transfer-Metadata'
@@ -271,7 +284,7 @@ def upload(console, relay, library, owner, title, entry_id, user_name, on_event,
         'DT_PORT': 1004, 'DT_DATA_PORT': 1005, 'DT_DISCOVERY_PORT': 1006, 'DT_HOST_NAME': host_name,
         'DT_ORACLE_HOST': '127.0.0.1', 'DT_ORACLE_PORT': relay.port, 'DT_SYSTEM_VERSION': console['firmware'],
     }
-    # stdin stays open and unused: with DT_EXIT_ON_EOF the source ends when it closes, so it never outlives Forja,
+    # stdin stays open and unused: with DT_EXIT_ON_EOF the source ends when it closes, so it never outlives Savesmith,
     # and a closed stdin (DEVNULL) would end it at once
     proc = _spawn(['poc.dt_source'], env)
     state = {'sent': False, 'reboot': False, 'reboot_ok': False, 'done': False, 'error': None, 'power': False, 'data': False}
@@ -280,7 +293,7 @@ def upload(console, relay, library, owner, title, entry_id, user_name, on_event,
         on_log(line)
         low = line.lower()
         if "type 'power'" in line:
-            on_event({'type': 'status', 'message': 'The PS5 asks for its power button: Forja sends the signal itself.'})
+            on_event({'type': 'status', 'message': 'The PS5 asks for its power button: Savesmith sends the signal itself.'})
         if '[dt] power-button simulation signalled' in line:
             state['power'] = True
         if '[data] connection from' in line:

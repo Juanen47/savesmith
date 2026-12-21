@@ -34,14 +34,17 @@ import levels  # noqa: E402
 from kcd2 import KCD2Save  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# Item and perk names: local tables with columns id,name(,description), never redistributed with Forja.
-# kcd2-cheat (https://github.com/pryans/kcd2-cheat) has them but no license, so Forja downloads them from there to
-# the user's own computer (download_tables) into ~/Documents/Forja/tables/kcd2. data/ and a local clone in refs/
+# Item and perk names: local tables with columns id,name(,description), never redistributed with Savesmith.
+# kcd2-cheat (https://github.com/pryans/kcd2-cheat) has them but no license, so Savesmith downloads them from there to
+# the user's own computer (download_tables) into ~/Documents/Savesmith/tables/kcd2. data/ and a local clone in refs/
 # are also looked at, for development.
-TABLES_COMMIT = '2ce4ff0dec4ee01a0a68b12c1397c957957ec37a'      # the kcd2-cheat version Forja was tested with
+TABLES_COMMIT = '2ce4ff0dec4ee01a0a68b12c1397c957957ec37a'      # the kcd2-cheat version Savesmith was tested with
 TABLES_URL = 'https://raw.githubusercontent.com/pryans/kcd2-cheat/%s/docs/%%s' % TABLES_COMMIT
-TABLES_DIR = os.path.join(os.environ.get('FORJA_DATA') or os.path.join(os.path.expanduser('~'), 'Documents', 'Forja'),
-                          'tables', 'kcd2')
+_DOCS = os.path.join(os.path.expanduser('~'), 'Documents')
+_DATA = os.environ.get('SAVESMITH_DATA') or next(
+    (d for d in (os.path.join(_DOCS, 'Savesmith'), os.path.join(_DOCS, 'Forja')) if os.path.isdir(d)),  # Forja: up to 0.1.0
+    os.path.join(_DOCS, 'Savesmith'))
+TABLES_DIR = os.path.join(_DATA, 'tables', 'kcd2')
 TABLE_FILES = ('items.csv', 'perks.csv')
 
 
@@ -62,7 +65,7 @@ def download_tables():
     os.makedirs(TABLES_DIR, exist_ok=True)
     out = {}
     for name in TABLE_FILES:
-        req = urllib.request.Request(TABLES_URL % name, headers={'User-Agent': 'Forja'})
+        req = urllib.request.Request(TABLES_URL % name, headers={'User-Agent': 'Savesmith'})
         with urllib.request.urlopen(req, timeout=60) as r:
             data = r.read(20 * 1024 * 1024 + 1)
         if len(data) > 20 * 1024 * 1024:
@@ -116,7 +119,7 @@ SAFE_RECIPE_GROUPS = {'blacksmithing': ('blacksmithing', 'quest')}
 
 
 def safe_recipes(kind):
-    """[(guid, name)] of the recipes of `kind` Forja writes to the save (SAFE_RECIPE_GROUPS)."""
+    """[(guid, name)] of the recipes of `kind` Savesmith writes to the save (SAFE_RECIPE_GROUPS)."""
     groups = recipe_groups()
     return [(g, n) for grp in SAFE_RECIPE_GROUPS.get(kind, ()) for _, g, n in groups.get(grp, [])]
 

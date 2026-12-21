@@ -40,7 +40,7 @@ editor of all the data for advanced users.
 2. **God mode.** Identify the vitals in `5003` (health, stamina, nourishment, energy…) with a save of known values, and
    try values above the maximum, labelled experimental.
 3. **Item catalogue by category.** Read the names and categories (weapons, armour, potions, food, books…) from the
-   game's tables, and show the catalogue by category. The tables belong to the game: Forja doesn't publish them; the
+   game's tables, and show the catalogue by category. The tables belong to the game: Savesmith doesn't publish them; the
    player builds them locally.
 4. **Perks.** Unlock them from a list, with their names and warnings about perks that exclude each other. Cap the
    perk points of each skill at the perks it has left: needs the perk → skill table, which is in the game's tables

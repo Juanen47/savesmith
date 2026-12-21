@@ -80,8 +80,8 @@ def _is_save_zip(p):
 
 
 def zip_entries():
-    """[(id, path, kind)] of the decrypted zips Forja may open: the project folder and out/ ('file'/'edited'), and
-    the PS5 downloads in ~/Documents/Forja ('ps5'/'ps5-edited'). Ids are what the page sends back."""
+    """[(id, path, kind)] of the decrypted zips Savesmith may open: the project folder and out/ ('file'/'edited'), and
+    the PS5 downloads in ~/Documents/Savesmith ('ps5'/'ps5-edited'). Ids are what the page sends back."""
     found = []
     for d, kind in ((ROOT, 'file'), (OUT, 'edited')):
         if os.path.isdir(d):
@@ -109,10 +109,10 @@ def checked_zip(zid):
 
 
 def library_of(path):
-    """The Forja download folder a zip belongs to, or None."""
+    """The Savesmith download folder a zip belongs to, or None."""
     d = os.path.dirname(os.path.abspath(path))
     root = os.path.abspath(str(L.downloads_root(GAME.id)))
-    return d if os.path.dirname(d) == root and os.path.isfile(os.path.join(d, 'forja.json')) else None
+    return d if os.path.dirname(d) == root and (os.path.isfile(os.path.join(d, 'savesmith.json')) or os.path.isfile(os.path.join(d, 'forja.json'))) else None
 
 
 def describe(xml):
@@ -266,7 +266,7 @@ _names_cache = {}
 
 
 def _item_names(lang):
-    """{English name: translated name} from ui/i18n/items.<lang>.json (Forja's translations); {} for English."""
+    """{English name: translated name} from ui/i18n/items.<lang>.json (Savesmith's translations); {} for English."""
     if not re.fullmatch(r'[a-z]{2}', lang or '') or lang == 'en':
         return {}
     if lang not in _names_cache:

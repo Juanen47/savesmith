@@ -11,7 +11,7 @@ Written from the public API docs, the way Save Garage and GarlicTransfer use it:
 Fair use per the docs: 3 installations per account (a new sign-in at the limit revokes the oldest one), 2 active save
 jobs and 5 jobs a minute per account. Device code requests: 20 an hour per network.
 
-The worker key is kept in %USERPROFILE%\\.forja\\garlic.json (never in the project folder, which syncs), protected with
+The worker key is kept in %USERPROFILE%\\.savesmith\\garlic.json (never in the project folder, which syncs), protected with
 Windows DPAPI when available.
 """
 import base64
@@ -24,11 +24,17 @@ import urllib.request
 import uuid
 
 SERVER = 'https://garlicsaves.com'
-USER_AGENT = 'Forja/0.1 (personal save editor)'
-DEVICE_NAME = 'Forja'
+USER_AGENT = 'Savesmith/0.1 (personal save editor)'
+DEVICE_NAME = 'Savesmith'
 CHUNK_SIZE = 10 * 1024 * 1024
-STATE_DIR = os.path.join(os.path.expanduser('~'), '.forja')
+STATE_DIR = os.path.join(os.path.expanduser('~'), '.savesmith')
+_OLD_STATE_DIR = os.path.join(os.path.expanduser('~'), '.forja')     # Savesmith's name up to 0.1.0
 STATE_FILE = os.path.join(STATE_DIR, 'garlic.json')
+if not os.path.exists(STATE_DIR) and os.path.isdir(_OLD_STATE_DIR):
+    try:
+        os.rename(_OLD_STATE_DIR, STATE_DIR)
+    except OSError:
+        STATE_DIR, STATE_FILE = _OLD_STATE_DIR, os.path.join(_OLD_STATE_DIR, 'garlic.json')
 TOKEN_RE = re.compile(r'[!#-\[\]-~]{16,512}')
 ID_RE = re.compile(r'[A-Za-z0-9][A-Za-z0-9._:-]{0,127}')
 POLL_EVERY = 4
@@ -315,7 +321,7 @@ def _err(ans):
 
 
 def _multipart(fields, file=None):
-    b = '----forja' + uuid.uuid4().hex
+    b = '----savesmith' + uuid.uuid4().hex
     parts = []
     for k, v in fields.items():
         parts.append(('--%s\r\nContent-Disposition: form-data; name="%s"\r\n\r\n%s\r\n' % (b, k, v)).encode('utf-8'))

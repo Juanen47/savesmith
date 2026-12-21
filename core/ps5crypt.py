@@ -92,7 +92,7 @@ def decrypt_download(client, game, download_dir, out_zip, on_progress=None):
     image = os.path.join(download_dir, game.main)
     if not os.path.isfile(image):
         raise G.GarlicError('no %s in %s' % (game.main, download_dir))
-    with tempfile.TemporaryDirectory(prefix='forja-dec-') as tmp:
+    with tempfile.TemporaryDirectory(prefix='savesmith-dec-') as tmp:
         res = os.path.join(tmp, 'result.zip')
         client.run('decrypt', image, game.main, res, {'include_sce_sys': 'true', 'platform': 'ps5'}, on_progress)
         if on_progress:
@@ -133,7 +133,7 @@ def encrypt_images(client, game, dec_zip, out_dir, on_progress=None):
     (from its param.sfo) into out_dir. Returns {name: path}. Each image must come back the size its chives.json says."""
     os.makedirs(out_dir, exist_ok=True)
     images = {}
-    with zipfile.ZipFile(dec_zip) as z, tempfile.TemporaryDirectory(prefix='forja-enc-') as tmp:
+    with zipfile.ZipFile(dec_zip) as z, tempfile.TemporaryDirectory(prefix='savesmith-enc-') as tmp:
         names = z.namelist()
         account = account_of(z.read(game.main + '/sce_sys/param.sfo'))
         for folder in game.folders:
@@ -171,7 +171,7 @@ def encrypt_images(client, game, dec_zip, out_dir, on_progress=None):
 
 def encrypt_zip(client, game, dec_zip, download_dir, out_zip, on_progress=None):
     """encrypt_images() plus the download's unchanged profiles, in one zip for GarlicTransfer."""
-    with tempfile.TemporaryDirectory(prefix='forja-encz-') as tmp:
+    with tempfile.TemporaryDirectory(prefix='savesmith-encz-') as tmp:
         images = encrypt_images(client, game, dec_zip, tmp, on_progress)
         tmp_out = out_zip + '.part'
         with zipfile.ZipFile(tmp_out, 'w', zipfile.ZIP_STORED, allowZip64=True) as out:
