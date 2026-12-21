@@ -30,7 +30,8 @@ and Spanish.
 | Discover every fast-travel place and clear the fog on the map | Yes |
 | Add any item by category or name, the best gear in one click (armour, sword, bow, crossbow and ammunition) and every key | Yes |
 | Repair and clean the equipment you wear | Not yet |
-| Learn recipes | Off: adding them all at once broke a save |
+| Learn every blacksmithing recipe, and get every alchemy recipe as a paper to read in the game | Yes |
+| Add an alchemist's kit and a blacksmith's kit (ingredients and materials, the amount you choose) | Yes |
 
 Details, save format and test notes: [games/kcd2](games/kcd2/README.md).
 

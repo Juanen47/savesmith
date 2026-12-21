@@ -31,7 +31,7 @@ const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" strok
 const state = {
   zips: [], zip: null, saves: [], save: null, model: null,
   view: 'connect', tab: 'money', result: null, busy: false, flow: null, showLog: false, openedTask: null,
-  changes: { groschen: null, skills: {}, attributes: {}, perkPoints: {}, attrPerkPoints: {}, vitals: {}, recipes: [], addItems: [], repair: false, fastTravel: false, revealMap: false, combos: false },
+  changes: { groschen: null, skills: {}, attributes: {}, perkPoints: {}, attrPerkPoints: {}, vitals: {}, recipes: [], addItems: [], repair: false, fastTravel: false, revealMap: false, combos: false, trophies: [] },
   catalog: { q: '', cat: '', items: [], total: 0, available: true },
 };
 
@@ -77,6 +77,7 @@ function changeList() {
   if (c.combos) out.push(T('Learn every combo'));
   if (c.fastTravel) out.push(T('Discover every place on the map'));
   if (c.revealMap) out.push(T('Clear the fog on the map'));
+  for (const id of c.trophies) { const t = (m.trophies || []).find(x => x.id === id); if (t) out.push(T('Prepare the trophy {0}', T(t.name))); }
   return out;
 }
 function tabCount(tab) {
@@ -89,10 +90,11 @@ function tabCount(tab) {
   if (tab === 'items') return c.addItems.length + (c.repair ? 1 : 0);
   if (tab === 'vitals') return Object.keys(c.vitals).length;
   if (tab === 'recipes') return c.recipes.length;
+  if (tab === 'trophies') return c.trophies.length;
   if (tab === 'perks') return m.skills.filter(s => ppChanged(s.name)).length + ppAttrs(m).filter(a => ppChanged(a.name, 'attr')).length + (c.combos ? 1 : 0);
   return 0;
 }
-function resetChanges() { state.changes = { groschen: null, skills: {}, attributes: {}, perkPoints: {}, attrPerkPoints: {}, vitals: {}, recipes: [], addItems: [], repair: false, fastTravel: false, revealMap: false, combos: false }; }
+function resetChanges() { state.changes = { groschen: null, skills: {}, attributes: {}, perkPoints: {}, attrPerkPoints: {}, vitals: {}, recipes: [], addItems: [], repair: false, fastTravel: false, revealMap: false, combos: false, trophies: [] }; }
 function payload() {
   const c = state.changes, m = state.model, p = { skills: {}, attributes: {}, addItems: c.addItems.map(i => ({ cls: i.cls, amount: i.single ? null : (i.amount || null) })) };
   if (c.groschen !== null && c.groschen !== m.groschen) p.groschen = c.groschen;
@@ -102,6 +104,7 @@ function payload() {
   for (const s of m.skills) if (ppChanged(s.name)) p.perkPoints[s.name] = pp(s.name);
   p.vitals = { ...c.vitals };
   p.unlockRecipes = [...c.recipes];
+  p.trophies = [...c.trophies];
   p.repairEquipped = !!c.repair;
   p.fastTravel = !!c.fastTravel;
   p.combos = !!c.combos;
@@ -205,8 +208,8 @@ function viewSaves() {
       ${task('perks', T('Perk points'), T('Points to spend on perks, skill by skill and attribute by attribute, as many as you like.'), ppTotal(m) ? T('{0} not spent', ppTotal(m)) : '')}
       ${task('vitals', T('Vitals'), T('Health, stamina, nourishment and energy, up to their maximum.'))}
       ${task('map', T('Map'), T('Fast travel to every place and clear the fog.'), T('{0} of {1} places', m.map.discovered, m.map.places))}
-      ${task('recipes', T('Recipes'), T('Learn every blacksmithing and alchemy recipe.'))}
-      ${task('trophies', T('Trophies'), T('Game statistics that count for trophies.'), '', true)}
+      ${task('recipes', T('Recipes'), T('Learn every blacksmithing recipe and get the alchemy recipe papers.'))}
+      ${task('trophies', T('Trophies'), T('Leave trophies one step away: the counters and the items they need.'))}
     </div>` : `<p class="loading">${esc(T('Reading the save (takes a few seconds)…'))}</p>`;
   return `${head}<div class="strip" role="group" aria-label="${esc(T('Saves in the zip'))}">${state.saves.map(saveCard).join('')}</div>${tasks}`;
 }
@@ -222,7 +225,7 @@ function task(key, title, text, meta = '', soon = false) {
   </button>`;
 }
 
-const TABS = [['money', 'Money'], ['skills', 'Skills'], ['attrs', 'Attributes'], ['perks', 'Perk points'], ['vitals', 'Vitals'], ['recipes', 'Recipes'], ['map', 'Map'], ['items', 'Items']];
+const TABS = [['money', 'Money'], ['skills', 'Skills'], ['attrs', 'Attributes'], ['perks', 'Perk points'], ['vitals', 'Vitals'], ['recipes', 'Recipes'], ['map', 'Map'], ['items', 'Items'], ['trophies', 'Trophies']];
 
 function viewEditor() {
   setStep(3);
@@ -231,7 +234,7 @@ function viewEditor() {
     const n = tabCount(k);
     return `<button class="tab" role="tab" data-tab="${k}" aria-selected="${state.tab === k}">${icon(k).replace('<svg', '<svg width="18" height="18" stroke="currentColor"')}${esc(T(l))}${n ? `<span class="count">${n}</span>` : ''}</button>`;
   }).join('');
-  const panel = { money: panelMoney, skills: panelSkills, attrs: panelAttrs, perks: panelPerks, vitals: panelVitals, recipes: panelRecipes, map: panelMap, items: panelItems }[state.tab]();
+  const panel = { money: panelMoney, skills: panelSkills, attrs: panelAttrs, perks: panelPerks, vitals: panelVitals, recipes: panelRecipes, map: panelMap, items: panelItems, trophies: panelTrophies }[state.tab]();
   return `
     <div class="crumbs"><button class="btn small ghost back" data-act="tasks">‹ ${esc(T('All tasks'))}</button>
       <span class="pill">${esc(T(cur?.type))} ${esc(cur?.id ?? '')}</span><strong>${esc(cur?.region)}</strong><span>${esc(cur?.when)}</span></div>
@@ -375,24 +378,65 @@ function panelVitals() {
 const RECIPE_LABEL = { blacksmithing: 'blacksmithing', alchemy: 'alchemy' };
 
 function panelRecipes() {
-  const m = state.model, r = m.recipes || {};
-  const known = Object.values(r).some(x => x.total);
-  const row = k => {
-    const x = r[k] || { total: 0, unlocked: 0 }, on = state.changes.recipes.includes(k);
-    return `<div class="row${on ? ' changed' : ''}">
-      <span class="name">${esc(T(k === 'alchemy' ? 'Alchemy' : 'Blacksmithing'))}<small>${esc(T('{0} of {1} known', x.unlocked, x.total))}</small></span><span></span>
-      <span class="stepper"><button class="btn small${on ? ' primary' : ''}" data-recipes="${k}" aria-pressed="${on}" disabled>${esc(on ? T('Will be unlocked') : T('Unlock all'))}</button></span></div>`;
+  const m = state.model, x = (m.recipes || {}).blacksmithing || { total: 0, unlocked: 0 }, on = state.changes.recipes.includes('blacksmithing');
+  const papers = m.recipePapers || [], add = state.changes.addItems;
+  const queued = papers.filter(p => add.some(i => i.cls === p.cls)).length;
+  return `
+    <div class="panel-head"><h2>${esc(T('Recipes'))}</h2>${tested()}</div>
+    <p class="panel-intro">${esc(T('Blacksmithing recipes go straight into the save, as if you had learnt them. Alchemy recipes go in as the recipe papers: you read them in the game and it learns them its own way.'))}</p>
+    ${x.total ? '' : `<p class="error">${esc(T('There is no local recipe table (data/perks.csv).'))}</p>`}
+    <div class="rows"><div class="row${on ? ' changed' : ''}">
+      <span class="name">${esc(T('Blacksmithing'))}<small>${esc(T('{0} of {1} known', x.unlocked, x.total))}</small></span><span></span>
+      <span class="stepper"><button class="btn small${on ? ' primary' : ''}" data-recipes="blacksmithing" aria-pressed="${on}" ${x.total && x.unlocked < x.total || on ? '' : 'disabled'}>${esc(on ? T('Will be unlocked') : T('Unlock all'))}</button></span></div></div>
+    <div class="card" style="margin-top:24px">
+      <h3>${esc(T('Alchemy: the recipe papers ({0})', papers.length))}</h3>
+      <p class="label">${esc(T('The papers you don’t carry yet. Once in the game, open them from the inventory (documents) and read each one: that adds it to the alchemy book.'))}</p>
+      <p class="label" data-no-i18n>${esc(papers.map(p => p.name).join(', '))}</p>
+      <div class="field" style="margin-top:12px"><button class="btn${queued && queued === papers.length ? ' primary' : ''}" data-act="recipe-papers" ${papers.length ? '' : 'disabled'}>${esc(queued && queued === papers.length ? T('Will be added') : T('Add the recipe papers ({0})', papers.length))}</button></div>
+    </div>
+    <div class="note"><strong>${esc(T('Good to know'))}</strong><ul>
+      <li><span class="sign warn"></span><span>${esc(T('Alchemy recipes written straight into the save don’t show in the game, and one of them crashed it, so Forja doesn’t do it.'))}</span></li>
+      <li><span class="sign warn"></span><span>${esc(T('What each recipe needs (materials, tools) is in the game’s tables, not in the save: it can’t be made free from here. The alchemist’s and blacksmith’s kits, in Items, are the closest thing.'))}</span></li>
+      <li><span class="sign warn"></span><span>${esc(T('The blacksmithing list includes recipes that quests teach you. Learning them early didn’t stop the game from loading.'))}</span></li>
+    </ul></div>`;
+}
+
+function panelTrophies() {
+  const m = state.model, list = m.trophies || [], on = state.changes.trophies, st = m.stats || {};
+  const card = t => {
+    const sel = on.includes(t.id);
+    const counters = Object.entries(t.stats).filter(([k]) => k in st).map(([k, v]) => `<span data-no-i18n>${esc(k)}</span> ${esc(fmtN(st[k]))}${(t.exact ? st[k] !== v : st[k] < v) ? ' → ' + esc(fmtN(v)) : ' ✓'}`);
+    return `<div class="card${sel ? ' changed' : ''}" style="margin-bottom:16px">
+      <h3 data-no-i18n>${esc(t.name)}</h3>
+      ${t.onLoad ? `<p><span class="sign ok">${esc(T('Pops when you load the save (tested on PS5)'))}</span></p>` : ''}
+      <p class="label">${esc(T(t.onLoad ? 'If any is still missing:' : 'In the game:'))} ${esc(T(t.todo))}</p>
+      ${counters.length ? `<p class="label">${counters.join('<br>')}</p>` : ''}
+      ${t.items.length ? `<p class="label">${esc(T('Adds'))}: <span data-no-i18n>${esc(t.items.map(i => i.name + (i.amount ? ' ×' + i.amount : '')).join(', '))}</span></p>` : ''}
+      <div class="field" style="margin-top:8px"><button class="btn small${sel ? ' primary' : ''}" data-trophy="${esc(t.id)}" aria-pressed="${sel}">${esc(sel ? T('Will be prepared') : T('Prepare'))}</button></div>
+    </div>`;
   };
   return `
-    <div class="panel-head"><h2>${esc(T('Recipes'))}</h2><span class="sign bad">${esc(T('Breaks the save'))}</span></div>
-    <p class="error">${esc(T('A save with the recipes added crashed the game on a PS5 (21 Dec 2026). It stays off until we know why: adding records to the save is what changed.'))}</p>
-    <p class="panel-intro">${esc(T('The save keeps the recipes you have learnt in the same list as the perks. Forja adds the ones you are missing, as if you had read them.'))}</p>
-    ${known ? '' : `<p class="error">${esc(T('There is no local recipe table (data/perks.csv).'))}</p>`}
-    <div class="rows">${row('blacksmithing')}${row('alchemy')}</div>
+    <div class="panel-head"><h2>${esc(T('Trophies'))}</h2><span class="sign warn">${esc(T('Partly tested on PS5'))}</span></div>
+    <p class="panel-intro">${esc(T('The PS5 doesn’t let a save award trophies: the game gives each one when its condition is met. Forja leaves some of them one step away, setting the game’s counters just below the goal or adding the items they need. Then you do the last step in the game.'))}</p>
+    <div class="field" style="margin-bottom:16px"><button class="btn" data-act="all-trophies">${esc(T('Prepare them all'))}</button></div>
+    ${list.map(card).join('')}
     <div class="note"><strong>${esc(T('Good to know'))}</strong><ul>
-      <li><span class="sign warn"></span><span>${esc(T('What each recipe needs (materials, tools) is in the game’s tables, not in the save: it can’t be made free from here. To craft without limits, add the materials to the inventory.'))}</span></li>
-      <li><span class="sign warn"></span><span>${esc(T('The list includes recipes that quests teach you. Learning them early shouldn’t stop the quest, but it is part of what the test checks.'))}</span></li>
+      <li><span class="sign warn"></span><span>${esc(T('Story trophies (missions, choices, the ending) can’t be prepared from the save.'))}</span></li>
+      <li><span class="sign warn"></span><span>${esc(T('Counters are only raised, never lowered, and only the ones the save already has.'))}</span></li>
     </ul></div>`;
+}
+
+function toggleTrophy(id, force) {
+  const m = state.model, t = (m.trophies || []).find(x => x.id === id), l = state.changes.trophies, add = state.changes.addItems;
+  if (!t) return;
+  const i = l.indexOf(id), want = force ?? i < 0;
+  if (want && i < 0) {
+    l.push(id);
+    for (const it of t.items) if (!add.some(x => x.cls === it.cls)) add.push({ cls: it.cls, name: it.name, amount: it.amount || 1, single: !it.amount });
+  } else if (!want && i >= 0) {
+    l.splice(i, 1);
+    for (const it of t.items) { const j = add.findIndex(x => x.cls === it.cls); if (j >= 0) add.splice(j, 1); }
+  }
 }
 
 const REGION_LABEL = { trosecko: 'Trosky', kutnohorsko: 'Kuttenberg' };
@@ -480,6 +524,18 @@ function panelItems() {
       </div>
       <div class="field" style="margin-top:12px"><button class="btn primary" data-act="best-gear">${esc(T('Add the best gear'))}</button></div>
     </div>` : '';
+  const kit = (id, title, text, list) => list && list.length ? `
+    <div class="card" style="margin-bottom:24px">
+      <h3>${esc(T(title))}</h3>
+      <p class="label">${esc(T(text))}</p>
+      <p class="label" data-no-i18n>${esc(list.map(i => i.name).join(', '))}</p>
+      <div class="search">
+        <input class="input qty" id="kit-qty-${id}" type="number" min="1" max="999" value="${esc((state.kitQty || {})[id] ?? 20)}" aria-label="${esc(T('Amount of each'))}">
+        <button class="btn" data-act="kit" data-kit="${id}">${esc(T('Add {0} of each', (state.kitQty || {})[id] ?? 20))}</button>
+      </div>
+    </div>` : '';
+  const kits = kit('alchemyKit', 'Alchemist’s kit', 'What each recipe asks for is in the game’s tables, not in the save, so crafting can’t be made free. This is the closest thing: a stock of the usual ingredients (fresh herbs, which the game dries itself, wine, schnapps, lard, and the charcoal, sulphur and saltpetre of the shot recipes).', bg.alchemyKit)
+    + kit('smithKit', 'Blacksmith’s kit', 'A stock of the smith’s usual materials: iron, the steels, copper, silver, horn, antlers, exotic wood and charcoal.', bg.smithKit);
   const keys = m.keys || [];
   const keyCard = `
     <div class="card" style="margin-bottom:24px">
@@ -499,6 +555,7 @@ function panelItems() {
     </div>
     ${tablesCard()}
     ${best}
+    ${kits}
     ${keyCard}
     <div class="cols">
       <div>
@@ -598,6 +655,7 @@ document.addEventListener('click', async e => {
   if (d.g) { state.changes.groschen = Math.round(((state.changes.groschen ?? state.model.groschen) + +d.g) * 10) / 10; return draw(); }
   if (d.gset) { state.changes.groschen = +d.gset; return draw(); }
   if (d.lvl) { const [k, n, step] = d.lvl.split(':'); const ch = k === 'skill' ? state.changes.skills : state.changes.attributes; const base = (k === 'skill' ? state.model.skills : state.model.attributes).find(s => s.name === n); setLevel(k, n, (ch[n] ?? base.level) + +step); return draw(); }
+  if (d.trophy) { toggleTrophy(d.trophy); return draw(); }
   if (d.recipes) { const l = state.changes.recipes, i = l.indexOf(d.recipes); if (i < 0) l.push(d.recipes); else l.splice(i, 1); return draw(); }
   if (d.pp) { const [kind, n, step] = d.pp.split(':'); setPP(n, pp(n, false, kind) + +step, kind); return draw(); }
   if (d.lvlset) { const [k, n, v] = d.lvlset.split(':'); setLevel(k, n, +v); return draw(); }
@@ -645,6 +703,19 @@ document.addEventListener('click', async e => {
     case 'all-keys': {
       const add = state.changes.addItems;
       for (const k of state.model.keys) if (!add.some(i => i.cls === k.cls)) add.push({ cls: k.cls, name: k.name, amount: 1, single: true });
+      return draw();
+    }
+    case 'kit': {
+      const id = d.kit, list = state.model.bestGear[id] || [], add = state.changes.addItems;
+      const q = Math.max(1, Math.min(999, parseInt(document.getElementById('kit-qty-' + id).value, 10) || 20));
+      state.kitQty = { ...(state.kitQty || {}), [id]: q };
+      for (const i of list) { const e = add.find(x => x.cls === i.cls); if (e) e.amount = q; else add.push({ cls: i.cls, name: i.name, amount: q }); }
+      return draw();
+    }
+    case 'all-trophies': (state.model.trophies || []).forEach(t => toggleTrophy(t.id, true)); return draw();
+    case 'recipe-papers': {
+      const add = state.changes.addItems;
+      for (const p of state.model.recipePapers) if (!add.some(i => i.cls === p.cls)) add.push({ cls: p.cls, name: p.name, amount: 1, single: true });
       return draw();
     }
     case 'best-gear': {

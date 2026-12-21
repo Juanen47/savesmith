@@ -43,14 +43,16 @@ SAVE_TYPES = {'ManualSave': 'Manual save', 'AutoSave': 'Autosave', 'ExitSave': '
 _cache = {}
 _lock = threading.Lock()
 import best_gear
+import trophies
 import item_categories
 
 
 def _load_tables():
     """(Re)load everything built from the item and perk tables."""
-    global _catalog, _best_gear, _combos, _categories, _recipes
+    global _catalog, _best_gear, _combos, _categories, _recipes, _trophies
     _catalog = E.load_catalog()
     _best_gear = best_gear.resolve(_catalog)
+    _trophies = trophies.resolve(_catalog)
     _combos = E.load_combos()
     _categories = E.load_item_categories()
     _recipes = E.load_recipes()
@@ -196,7 +198,11 @@ def save_model(s):
         'perkPoints': {kcd2.SKILLS[k]: v for k, v in s.perk_points.items() if kcd2.SKILLS.get(k) in E.VISIBLE_SKILLS},
         'perkPointsMax': kcd2.PERK_POINTS_MAX,
         'vitals': s.vitals,
-        'recipes': {k: {'total': len(v), 'unlocked': sum(1 for g, _ in v if g in unlocked)} for k, v in _recipes.items()},
+        'recipes': {k: {'total': len(v), 'unlocked': sum(1 for g, _ in v if g in unlocked)}
+                    for k, v in ((k, E.safe_recipes(k)) for k in E.SAFE_RECIPE_GROUPS)},
+        'trophies': _trophies,
+        'stats': kcd2.get_stats(s),
+        'recipePapers': [p for p in _best_gear.get('recipePapers', []) if p['cls'] not in {i['cls'] for i in items}],
         'attrPerkPoints': {kcd2.ATTRIBUTES[k]: v for k, v in kcd2.get_perk_points(s, kcd2.PERK_POINTS_ATTRS).items()
                            if kcd2.ATTRIBUTES.get(k) in E.VISIBLE_ATTRIBUTES} | {'main_level': kcd2.get_main_level_points(s)},
         'skillXp': {str(l): levels.skill_xp_to_write(l) for l in range(levels.SKILL_BASE_LEVEL, levels.MAX_LEVEL + 1)},
@@ -222,7 +228,8 @@ def export(body):
         'unlock_fast_travel': bool(ch.get('fastTravel')),
         'unlock_combos': bool(ch.get('combos')),
         'reveal_map': bool(ch.get('revealMap')),
-        'unlock_recipes': [],     # off: a save with the recipes added crashed the game (PS5 test, 21 Dec 2026)
+        'trophies': [str(t) for t in ch.get('trophies') or []],
+        'unlock_recipes': [k for k in ch.get('unlockRecipes') or [] if k in E.SAFE_RECIPE_GROUPS],
     }
     for n in changes['attribute_perk_points']:
         if n not in E.VISIBLE_ATTRIBUTES and n != 'main_level':

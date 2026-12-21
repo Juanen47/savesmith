@@ -532,3 +532,71 @@ def reveal_map(save):
         node.prefix = b''
         node.data = name.encode('ascii') + b'\0' + struct.pack('<I', 2)
     return [name for _, name, _, _ in regions]
+
+
+# ---- lifetime statistics: under 500/504/29448/13614, one 6009 node per stat: name\0 + u16 type + u32 len + value.
+# Type 0x378f is a u32 counter (EnemiesKilled, MoneySpentInShops, SkirmishesWonWhileBleeding…); the trophies that
+# count something read these.
+STATS = (500, 504, 29448, 13614)
+STAT_U32 = 0x378f
+STAT_F64 = (0x3790, 0x37a3)     # doubles: DamageDealt, TimeSkipped… and MaximumDistanceOfCrossbowHeadshot
+
+
+def _payload(n):
+    """A node's payload bytes; some stats parse as containers by chance (their name splits into nodes)."""
+    if not n.is_container:
+        return n.data
+    body = bytearray(n.prefix)
+    for c in n.children:
+        T._emit(c, body)
+    return bytes(body)
+
+
+def _stat_nodes(save):
+    """(name, node, bytes after the name) of every stat."""
+    box = _path(save, STATS)
+    for n in (box.children if box is not None and box.is_container else []):
+        d = _payload(n) if n.id == 6009 else b''
+        if b'\0' in d:
+            name, rest = d.split(b'\0', 1)
+            if len(rest) >= 6 and name.isascii() and name.decode('ascii').isidentifier():
+                yield name.decode('ascii'), n, rest
+
+
+def get_stats(save):
+    """{name: value} of the counters: int for the u32 ones, float for the doubles."""
+    out = {}
+    for name, _, rest in _stat_nodes(save):
+        tag, ln = struct.unpack_from('<HI', rest, 0)
+        if tag == STAT_U32 and ln == 4 and len(rest) == 10:
+            out[name] = struct.unpack_from('<I', rest, 6)[0]
+        elif tag in STAT_F64 and ln == 8 and len(rest) == 14:
+            out[name] = struct.unpack_from('<d', rest, 6)[0]
+    return out
+
+
+def set_stats(save, values):
+    """Rewrite counters in place (same size, same type). Returns the names written; unknown names raise."""
+    left = dict(values)
+    for name, n, rest in _stat_nodes(save):
+        if name not in left:
+            continue
+        tag, ln = struct.unpack_from('<HI', rest, 0)
+        v = left.pop(name)
+        if tag == STAT_U32 and ln == 4 and len(rest) == 10:
+            v = int(v)
+            if not 0 <= v <= 0xFFFFFFFF:
+                raise ValueError('stat %s out of range' % name)
+            val = struct.pack('<I', v)
+        elif tag in STAT_F64 and ln == 8 and len(rest) == 14:
+            v = float(v)
+            if not 0 <= v < 1e9:
+                raise ValueError('stat %s out of range' % name)
+            val = struct.pack('<d', v)
+        else:
+            raise ValueError('stat %s is not a counter' % name)
+        n.children, n.prefix = None, b''          # write it back as the leaf it is
+        n.data = name.encode('ascii') + b'\0' + rest[:6] + val
+    if left:
+        raise ValueError('unknown stats: %s' % ', '.join(sorted(left)))
+    return sorted(values)

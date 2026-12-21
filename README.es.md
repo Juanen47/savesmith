@@ -30,7 +30,8 @@ inglés y en español.
 | Descubrir todos los lugares de viaje rápido y quitar la niebla del mapa | Sí |
 | Añadir cualquier objeto por categoría o nombre, el equipo definitivo de un clic (armadura, espada, arco, ballesta y munición) y todas las llaves | Sí |
 | Reparar y limpiar el equipo que llevas puesto | Aún no |
-| Aprender recetas | Desactivado: añadirlas todas de golpe rompió una partida |
+| Aprender todas las recetas de forja, y conseguir todas las de alquimia en papel para leerlas en el juego | Sí |
+| Añadir un kit de alquimista y uno de herrero (ingredientes y materiales, en la cantidad que elijas) | Sí |
 
 Detalles, formato de las partidas y notas de las pruebas: [games/kcd2](games/kcd2/README.es.md).
 

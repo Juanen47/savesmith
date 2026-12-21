@@ -27,10 +27,11 @@ seguras y probadas a un editor de todos los datos para usuarios avanzados.
 | Añadir objetos | 🟡 Sin probar en PS5 | Insertar un registro en el inventario y recalcular las longitudes de los padres |
 | Puntos de ventaja | ✅ Probado en PS5 | Puntos sin gastar por habilidad en `4990 > 987 > 124`, localizados con el par A/B (396 → 399) |
 | Puntos de ventaja de atributos | 🟡 En el editor, sin probar en PS5 | `4990 > 987 > 123`, por id de atributo; a cero en todas las partidas vistas |
-| Recetas | 🟡 En el editor, sin probar en PS5 | Añade a `4990` los registros de forja y alquimia que faltan; los GUID salen del `perks.csv` local |
+| Recetas | ✅ Probado en PS5 | Forja: registros en `4990` (grupos forja + misión). Alquimia: como objetos «Recipe for…» que se leen en el juego; escritas en `4990` no se muestran y una de sigilo/hair o' dog/demencia/vitalidad cierra el juego |
+| Entradas del códice | 🔴 Descartado | Categoría `46ce11b0…`; las 198 que faltaban cierran el juego, y también los tercios 1 y 2 (el 3 carga). Sin uso en la interfaz |
 | Vitales (modo dios) | 🟡 En el editor, sin probar en PS5 | `5003`, 6 × f32. Salud, aguante, saciedad y energía son una suposición por comprobar |
 | Desbloquear ventajas | 🔴 Pendiente | Añadir registros `984` a la lista `4990`. Riesgo: ventajas incompatibles entre sí |
-| Trofeos | 🟡 Limitado | La PS5 no deja escribirlos. Se pueden preparar las condiciones en la partida para que el juego los dé |
+| Trofeos | 🟡 Parcial | La PS5 no deja escribirlos. Los de contador saltan al cargar la partida (7 probados) |
 
 ## Hoja de ruta
 
@@ -51,8 +52,23 @@ seguras y probadas a un editor de todos los datos para usuarios avanzados.
 5. **Editor de todos los datos.** El árbol TLV completo de la partida, con nombres para los campos conocidos y edición
    de valores en bruto. Marcado como «Puede romper la partida».
 6. **Trofeos.** Mapear cada trofeo con las condiciones que la partida puede preparar.
+7. **Códice y hazañas.** Las entradas del códice (general, personajes, sociedad, artesanía, eventos, ubicaciones) van en
+   la misma lista de desbloqueos que recetas y combos (p. ej. «Camping», «Hunting», «Locks»). Investigar cómo se
+   guardan las hazañas de cada categoría y si se pueden completar.
 
 ## Próxima prueba en la PS5
+
+**Recetas, kits y códice (21/12/2026).** «Al salir 38» con las 49 recetas de forja, los dos kits y 26 recetas de
+alquimia en papel: todo bien, y los papeles leídos pasan al libro. Códice: ver la tabla de arriba.
+
+**Trofeos (21/12/2026).** El juego comprueba los contadores de estadísticas (500/504/29448/13614, un nodo 6009 cada
+uno) al cargar una partida. La partida de salida 39 con los contadores en el objetivo dio al cargar Presión máxima,
+Versatilidad ofensiva, Dedos ágiles, Reforjado a fuego, Solo ante el peligro y A cañonazos. Combate elegante
+(EnemiesKilledWithCombo) y Sin protección (EnemyShieldsDestroyed) ya estaban conseguidos en esa cuenta, así que
+siguen sin probar. Pistolero original y Brillante necesitan la acción en el juego. Segunda prueba: Francotirador bohemio saltó al
+cargar; Aprendiz de todo no (el concurso de tiro no tiene contador). Que corran los groschen no lee MoneySpentInShops:
+no saltó con 16.293 ni al pasar de 9.990 a más de 10.000 con una compra. El resto los dan scripts de los archivos del
+juego en el momento de la acción; la partida no guarda lista ni progreso de trofeos, así que no se pueden forzar.
 
 **Combos y llaves (21/12/2026): funcionan en una PS5.** Los 30 combos (categoría dea10eb16bbf6bfc, la entrada «meta»
 cuando existe) y las 76 llaves que faltaban, en una misma partida.

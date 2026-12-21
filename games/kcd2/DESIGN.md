@@ -28,10 +28,11 @@ editor of all the data for advanced users.
 | Adding items | 🟡 Untested on PS5 | Insert a record in the inventory and recompute the parents' lengths |
 | Perk points | ✅ Tested on PS5 | Unspent points per skill in `4990 > 987 > 124`, found with the A/B pair (396 → 399) |
 | Attribute perk points | 🟡 In the editor, untested on PS5 | `4990 > 987 > 123`, by attribute id; zero in every save seen |
-| Recipes | 🟡 In the editor, untested on PS5 | Adds the missing blacksmithing and alchemy records to `4990`; GUIDs from the local `perks.csv` |
+| Recipes | ✅ Tested on PS5 | Blacksmithing: records in `4990` (blacksmithing + quest groups). Alchemy: as the 'Recipe for…' items, read in the game; written to `4990` they don't show, and one of sneak/hair o' dog/dementia/vitality crashes the game |
+| Codex entries | 🔴 Dropped | Category `46ce11b0…`; the 198 missing ones crash the game, and so do thirds 1 and 2 (3 loads). Not in the UI |
 | Vitals (god mode) | 🟡 In the editor, untested on PS5 | `5003`, 6 × f32. Health, stamina, nourishment and energy are a guess to check |
 | Unlocking perks | 🔴 Pending | Add `984` records to the `4990` list. Risk: perks that exclude each other |
-| Trophies | 🟡 Limited | The PS5 doesn't let anyone write them. The save can set up the conditions so the game awards them |
+| Trophies | 🟡 Partial | The PS5 doesn't let anyone write them. Counter trophies pop when the game loads the save (7 tested) |
 
 ## Roadmap
 
@@ -52,8 +53,23 @@ editor of all the data for advanced users.
 5. **Editor of all the data.** The save's whole TLV tree, with names for the known fields and raw value editing.
    Labelled "May break the save".
 6. **Trophies.** Map each trophy to the conditions the save can set up.
+7. **Codex and feats.** Codex entries (general, characters, society, crafts, events, locations) live in the same unlock
+   list as recipes and combos (e.g. "Camping", "Hunting", "Locks"). Find how each category's feats are stored and
+   whether they can be completed.
 
 ## Next PS5 test
+
+**Recipes, kits and codex (21 Dec 2026).** "Al salir 38" with the 49 blacksmithing recipes, both kits and 26 alchemy
+recipe papers: all fine, and the papers once read go into the book. Codex: see the table above.
+
+**Trophies (21 Dec 2026).** The game checks the statistics counters (500/504/29448/13614, one 6009 node each) when it
+loads a save. Exit save 39 with counters set at the goal popped Under Pressure, Weapon of Choice, Nimble Fingers,
+Reforged, High Noon and Overkill on load. Fancy Fighting (EnemiesKilledWithCombo) and Without Protection
+(EnemyShieldsDestroyed) were already unlocked on that account, so still unproven. Original Gunslinger and Shiny need
+the action in the game. Second test: Bohemian Sniper popped on load; Jack of All Trades didn't (the archery contest
+has no counter). Groschen Must Flow doesn't read MoneySpentInShops: it didn't pop at 16,293 nor when a purchase took
+it from 9,990 past 10,000. The other trophies are awarded by scripts in the game's files at the moment of the action;
+the save keeps no trophy list or progress, so they can't be forced.
 
 **Combos and keys (21 Dec 2026): work on a PS5.** All 30 combos (category dea10eb16bbf6bfc, the 'meta' entry when
 there is one) and the 76 missing keys, in one save.

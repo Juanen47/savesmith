@@ -45,7 +45,11 @@ All on a "hardware 3" PS5 with firmware 14.42, in December 2026.
 | Fast travel to every place, fog cleared | Tested |
 | Adding items, the best gear (each piece at its own top quality), every key | Tested |
 | Repairing and cleaning what you wear | Untested |
-| Recipes | Off: all of them at once broke a save; one recipe alone loaded |
+| Blacksmithing recipes (all 49, quest ones included) | Tested |
+| Alchemy recipes as papers to read in the game (26) | Tested. Written straight into the save they load but don't show, and one of sneak, hair o' dog, dementia, vitality crashes the game |
+| Alchemist's and blacksmith's kits | Tested |
+| Trophies that pop on load: Under Pressure, Weapon of Choice, Nimble Fingers, Reforged, High Noon, Overkill, Bohemian Sniper | Tested |
+| Codex entries | Not offered: all of them at once crashed the game; two of the three thirds did too |
 | Download, decryption, encryption and send-back from Forja | Tested |
 
 ## Item and perk tables

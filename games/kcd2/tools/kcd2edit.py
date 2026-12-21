@@ -94,6 +94,68 @@ def load_recipes():
                 if row.get('name', '').startswith(pre):
                     out[kind].append((uuid.UUID(row['id']), row['name'][len(pre):]))
     return out
+# Recipes grouped to find which ones crash the game (all 84 at once did; one base-game recipe alone loaded).
+RECIPE_QUEST = ('kovani', 'reforged', 'poustevnik', 'bruncvik')
+RECIPE_ODD = ('r_kovartrainingsword', 'respec', 'mrchcurespiritus', 'mrchcurewater', 'fakeblood')
+
+
+def recipe_group(kind, name):
+    """'quest', 'odd' or the kind ('blacksmithing', 'alchemy') for a recipe of load_recipes()."""
+    n = name.lower()
+    if n in RECIPE_ODD:
+        return 'odd'
+    if any(k in n for k in RECIPE_QUEST):
+        return 'quest'
+    return kind
+
+
+# Tested on a PS5 (21 Dec 2026): every blacksmithing recipe, the quest ones too, loads and shows in the game. Alchemy
+# recipes written to the save load but the game doesn't show them, and one of sneak, hair o' dog, dementia, vitality
+# crashes it: alchemy goes in as the recipe papers, which the player reads in the game.
+SAFE_RECIPE_GROUPS = {'blacksmithing': ('blacksmithing', 'quest')}
+
+
+def safe_recipes(kind):
+    """[(guid, name)] of the recipes of `kind` Forja writes to the save (SAFE_RECIPE_GROUPS)."""
+    groups = recipe_groups()
+    return [(g, n) for grp in SAFE_RECIPE_GROUPS.get(kind, ()) for _, g, n in groups.get(grp, [])]
+
+
+# Codex entries: unlock records of category 46ce11b0… in every save seen ('Camping', 'Locks', 'Suchdol'…). In the perk
+# table they are the rows without a description up to 'Travel and Trade Abroad', mixed with hidden script perks
+# (companions, debuffs, hardcore mode…), which the patterns below leave out.
+CODEX_CATEGORY = bytes.fromhex('46ce11b01fda7a9a')
+CODEX_LAST = 'Travel and Trade Abroad'
+_NOT_CODEX = re.compile(r"_|Player|Hardcore|ompanion|debuff|protection| attack|Recovery|Constants|Buff|^test|Theresa|"
+                        r"OBSOLETE|pony| - |script|meta$|Weaponmaster|Always drunk|LimitSprint|lightImpacts|Mercy kill|"
+                        r"Head shots|Invective|Negotiator|Amiable Customer|Horsenip|Donor|Trafficker|Basic law", re.I)
+
+
+def load_codex():
+    """[(guid, name)] of the codex entries (see CODEX_LAST); empty without the perk table."""
+    path = _table('perks.csv')
+    if not os.path.exists(path):
+        return []
+    out = []
+    with open(path, encoding='utf-8', newline='') as f:
+        for row in csv.DictReader(f):
+            n = row.get('name', '')
+            if not row.get('description') and not n.startswith(('BS recipe', 'Alch recipe', 'Combo ')) and not _NOT_CODEX.search(n):
+                out.append((uuid.UUID(row['id']), n))
+            if n == CODEX_LAST:
+                break
+    return out
+
+
+def recipe_groups():
+    """{group: [(kind, guid, name)]} with the groups of recipe_group()."""
+    out = {}
+    for kind, rows in load_recipes().items():
+        for g, n in rows:
+            out.setdefault(recipe_group(kind, n), []).append((kind, g, n))
+    return out
+
+
 def load_combos():
     """[(guid, name)] of the combos, one per move: its 'meta' entry when it has one (the form a learnt Mittlehau took
     in save399), otherwise the plain one (a learnt Zvedak loktem, which has no meta entry)."""
@@ -328,14 +390,35 @@ def apply_changes(input_zip, output_zip, save, changes, catalog=None):
             kcd2.set_vitals(s, changes['vitals'])
             log.append('vitals %s (EXPERIMENTAL)' % ', '.join('%s %g' % kv for kv in sorted(changes['vitals'].items())))
         if changes.get('unlock_recipes'):
-            table = load_recipes()
             for kind in changes['unlock_recipes']:
-                if kind not in table:
-                    raise ValueError('unknown recipe kind %r' % kind)
-                if not table[kind]:
-                    raise ValueError('there is no local recipe table (data/perks.csv)')
-                n = sum(kcd2.add_unlock(s, kcd2.RECIPE_CATEGORY[kind], g) for g, _ in table[kind])
-                log.append('%s recipes unlocked: %d new (EXPERIMENTAL)' % (kind, n))
+                if kind not in SAFE_RECIPE_GROUPS:
+                    raise ValueError('%s recipes go in as the recipe papers, not straight into the save' % kind)
+                rows = safe_recipes(kind)
+                if not rows:
+                    raise ValueError('there is no local recipe table (perks.csv)')
+                n = sum(kcd2.add_unlock(s, kcd2.RECIPE_CATEGORY[kind], g) for g, _ in rows)
+                log.append('%s recipes unlocked: %d new' % (kind, n))
+        if changes.get('unlock_recipe_ids'):
+            kinds = {g: k for k, rows in load_recipes().items() for g, _ in rows}
+            n = 0
+            for g in changes['unlock_recipe_ids']:
+                g = uuid.UUID(str(g))
+                if g not in kinds:
+                    raise ValueError('unknown recipe %s' % g)
+                n += kcd2.add_unlock(s, kcd2.RECIPE_CATEGORY[kinds[g]], g)
+            log.append('recipes unlocked by id: %d new (EXPERIMENTAL)' % n)
+        if changes.get('unlock_codex_ids'):
+            n = sum(kcd2.add_unlock(s, CODEX_CATEGORY, uuid.UUID(str(g))) for g in changes['unlock_codex_ids'])
+            log.append('codex entries unlocked: %d new (EXPERIMENTAL)' % n)
+        elif changes.get('unlock_codex'):
+            n = sum(kcd2.add_unlock(s, CODEX_CATEGORY, g) for g, _ in load_codex())
+            log.append('codex entries unlocked: %d new (EXPERIMENTAL)' % n)
+        if changes.get('trophies'):
+            import trophies
+            vals = trophies.stats_for(changes['trophies'], kcd2.get_stats(s))
+            kcd2.set_stats(s, vals)
+            log.append('trophies prepared: %s; stats %s (EXPERIMENTAL)' % (', '.join(changes['trophies']),
+                       ', '.join('%s=%d' % kv for kv in sorted(vals.items())) or 'none needed'))
         if changes.get('unlock_combos'):
             n = sum(kcd2.add_unlock(s, kcd2.COMBO_CATEGORY, g) for g, _ in load_combos())
             log.append('combos learnt: %d new' % n)
