@@ -2,6 +2,7 @@
 *.zip
 *.whs
 *.sfo
+memory.dat
 sdimg_*
 games/*/saves/
 games/*/out/

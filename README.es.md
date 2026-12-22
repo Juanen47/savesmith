@@ -30,6 +30,7 @@ inglés y en español.
 | Juego | Estado |
 |---|---|
 | Kingdom Come: Deliverance II | Listo: probado en una PS5 (firmware 14.42), función a función abajo |
+| Elden Ring | En desarrollo, solo por línea de comandos: las primeras ediciones funcionan en una PS5 ([games/eldenring](games/eldenring/README.es.md)) |
 | Más juegos | Previstos: el código de transferencia y cifrado es común, y cada juego nuevo solo necesita su editor |
 
 ### Kingdom Come: Deliverance II
