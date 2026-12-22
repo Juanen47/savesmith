@@ -185,6 +185,24 @@ class Reader(unittest.TestCase):
         with self.assertRaises(ValueError):
             S.with_items(new, 3, [(S.MEMORY_STONE, 1, 8)])
 
+    def test_map_fragments(self):
+        b = bytes(made_up()[0])
+        new = S.with_items(b, 3, [(0x40002198, 1, 1), (0x401EA61C, 1, 1)])
+        c = S.characters(new)[0]
+        self.assertEqual([S.held(new, c)[i] for i in (0x40002198, 0x401EA61C)], [1, 1])
+        self.assertEqual(len(S.bag(new, c)), len(S.bag(b, S.characters(b)[0])))     # key items: not in the common rows
+        with self.assertRaises(ValueError):
+            S.with_items(new, 3, [(0x40002198, 1, 1)])
+
+    def test_fog(self):
+        b = bytes(made_up()[0])
+        new = S.without_fog(b, 3)
+        c = S.characters(new)[0]
+        self.assertFalse(S.fog_cleared(b, c))
+        self.assertTrue(S.fog_cleared(new, c))
+        at = S.layout(b, c).map_views
+        self.assertEqual((new[:at + 0x801], new[at + 0xFC8:]), (b[:at + 0x801], b[at + 0xFC8:]))
+
     def test_too_many(self):
         with self.assertRaises(ValueError):
             S.with_items(bytes(made_up()[0]), 3, [(9000000, 2700, 9999)])

@@ -62,10 +62,12 @@ def _save(q):
     world, flask, limits = None, None, {}
     try:
         held, items_ok = _held(b, c), True
+        every = S.held(b, c)
         flask, limits = S.flasks(b, c), _limits(b, c)
         on = S.flags_on(b, c, [f for v in WORLD['map'].values() for f in v]
                         + [f for g in WORLD['graces'].values() for f in g['flags']], BLOCKS)
-        world = {'map': {k: on.issuperset(v) for k, v in WORLD['map'].items()},
+        world = {'map': {**{k: on.issuperset(v) and every.keys() >= set(WORLD['fragments'][k]) for k, v in WORLD['map'].items()},
+                         'fog': S.fog_cleared(b, c)},
                  'graces': [{'name': n, 'shadow': g['shadow'], 'total': len(g['flags']), 'on': len(on.intersection(g['flags']))}
                             for n, g in WORLD['graces'].items()]}
     except S.FormatError:
@@ -114,8 +116,14 @@ def export(body):
             log.append('Runes: %d → %d' % (c.runes, int(ch['runes'])))
         flags = []
         for m in ch.get('map') or []:
+            if m == 'fog':
+                b = S.without_fog(b, slot)
+                log.append('Map: fog cleared')
+                continue
             flags += WORLD['map'][m]
-            log.append('Map: %s' % {'base': 'Lands Between', 'shadow': 'Land of Shadow'}[m])
+            held = S.held(b, _character(b, slot))
+            b = S.with_items(b, slot, [(i, 1, 1) for i in WORLD['fragments'][m] if i not in held])
+            log.append('Map: %s, with its fragments' % {'base': 'Lands Between', 'shadow': 'Land of Shadow'}[m])
         for region in ch.get('graces') or []:
             flags += WORLD['graces'][region]['flags']
             log.append('Sites of grace: %s' % region)

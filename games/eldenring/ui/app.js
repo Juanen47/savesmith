@@ -39,7 +39,7 @@ function changeList() {
     if (items.length > MANY) out.push(T('Add {0}', `${T(name)}: ${T('{0} different items', items.length)}`));
     else for (const i of items) out.push(T('Add {0}', `${I18N.item(i.name)}${i.up && c.upgraded ? ` +${i.up}` : ''} ×${c.items[i.id]}`));
   }
-  for (const k of c.map) out.push(T('Unlock the map: {0}', T(MAPS[k])));
+  for (const k of c.map) out.push(k === 'fog' ? T('Clear the fog') : T('Unlock the map: {0}', T(MAPS[k])));
   if (c.graces.length > MANY) out.push(T('Unlock the sites of grace of {0} regions', c.graces.length));
   else for (const g of c.graces) out.push(T('Unlock the sites of grace: {0}', T(g)));
   return out;
@@ -207,7 +207,10 @@ function panelWorld() {
   if (!w) return head + wrongLayout();
   const row = (attr, name, note, done, on) => `<div class="row${on ? ' changed' : ''}" style="grid-template-columns:1fr auto"><span class="name">${esc(name)}<small>${esc(note)}</small></span>
     ${done ? `<span class="label">${esc(T('Unlocked'))}</span>` : `<button class="btn small${on ? '' : ' ghost'}" ${attr} aria-pressed="${on}">${esc(on ? T('Will be unlocked') : T('Unlock'))}</button>`}</div>`;
-  const maps = ['base', 'shadow'].map(k => row(`data-map="${k}"`, T(MAPS[k]), k === 'base' ? T('Surface and underground') : T('Shadow of the Erdtree'), w.map[k], c.map.includes(k))).join('');
+  const maps = [['base', T(MAPS.base), T('Surface and underground, with its 19 map fragments')],
+    ['shadow', T(MAPS.shadow), T('Shadow of the Erdtree, with its 5 map fragments')],
+    ['fog', T('Clear the fog'), T('Shows every area as if you had been there. Not tested on PS5 yet.')]]
+    .map(([k, name, note]) => row(`data-map="${k}"`, name, note, w.map[k], c.map.includes(k))).join('');
   const graces = shadow => w.graces.filter(g => g.shadow === shadow).map(g => row(`data-grace="${esc(g.name)}"`, T(g.name), T('{0} of {1} sites of grace', g.on, g.total), g.on === g.total, c.graces.includes(g.name))).join('');
   const group = shadow => `<h3 class="group-title">${esc(T('Sites of grace: {0}', T(MAPS[shadow ? 'shadow' : 'base'])))}</h3>
     ${shadow ? `<p class="label">${esc(T('Only if you own Shadow of the Erdtree: without it, travelling there can leave the game loading forever.'))}</p>` : ''}

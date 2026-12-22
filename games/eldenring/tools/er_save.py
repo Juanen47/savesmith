@@ -22,7 +22,9 @@ ATTRIBUTES = ('vigor', 'mind', 'endurance', 'strength', 'dexterity', 'intelligen
 P_ATTRS, P_LEVEL, P_RUNES, P_RUNES_TOTAL, P_NAME, P_CLASS, P_END = 0x34, 0x60, 0x64, 0x68, 0x94, 0xB7, 0x1B0
 P_FLASKS = 0xF9                                 # u8, u8: charges of the crimson and the cerulean flask
 P_POUCHES = 0xBE                                # u8: talisman slots beyond the first, 0-3
-MEMORY_STONE, POUCH = 0x4000272E, 0x40002738    # key items, kept in their own rows
+MEMORY_STONE, POUCH = 0x4000272E, 0x40002738
+# key items, kept in their own rows: these two and the map fragments of both lands
+KEY_ITEMS = {MEMORY_STONE, POUCH, *range(0x40002198, 0x400021AB), *range(0x401EA618, 0x401EA61D)}
 SEEDS, MOST_CHARGES = (1, 1, 2, 2, 3, 3, 4, 4, 5, 5), 14     # Golden Seeds for each charge after the first four
 
 
@@ -250,6 +252,23 @@ def with_shadow_view(b, slot):
     return b[:at] + SHADOW_VALUES + b[at + 17:]
 
 
+
+# Where the character has been: one bit a piece of the map, set once seen. What follows it in the same block (two
+# coordinates and a number) is not part of it.
+SEEN = slice(0x801, 0xFC8)
+
+
+def fog_cleared(b, c):
+    at = layout(b, c).map_views
+    return set(b[at + SEEN.start:at + SEEN.stop]) == {0xFF}
+
+
+def without_fog(b, slot):
+    """A copy with every piece of the map seen."""
+    at = layout(b, _editable(b, slot)).map_views
+    return b[:at + SEEN.start] + b'\xFF' * (SEEN.stop - SEEN.start) + b[at + SEEN.stop:]
+
+
 # ---------- items, by their full ID: the top digit is the kind
 WEAPON, ARMOUR, TALISMAN, GOOD, ASH = 0, 1, 2, 4, 8
 HANDLES = {WEAPON: 0x80000000, ARMOUR: 0x90000000, TALISMAN: 0xA0000000, GOOD: GOODS, ASH: 0xC0000000}
@@ -361,7 +380,7 @@ def with_items(b, slot, items):
         handle = HANDLES[kind] | item & 0x0FFFFFFF
         if kind in SIZES:                       # ammunition already held keeps its record
             handle = next((r[0] for r in used.values() if stack and r[1] == item and r[0] in rows), 0)
-        if item in (MEMORY_STONE, POUCH) and handle not in rows:
+        if item in KEY_ITEMS and handle not in rows:
             new, row = handle not in keys, keys.get(handle, keys.get(0))
             if row is None:
                 raise ValueError('there is no room for more key items')
