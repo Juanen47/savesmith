@@ -14,6 +14,17 @@ inglés y en español.
 > Úsalo con tus propias partidas y en modo un jugador. Savesmith guarda la copia original de la PS5 de cada descarga antes de
 > devolver nada.
 
+## Aviso: solo para jugar sin conexión
+
+- **Usa las partidas editadas únicamente sin conexión y en modo un jugador.** En un juego con funciones en línea, como
+  Elden Ring, conectarte con una partida editada puede acabar en una sanción o en la expulsión de tu cuenta, y perjudica a
+  los demás jugadores. Savesmith no está pensado para sacar ventaja en línea ni para esquivar sistemas antitrampas.
+- **Edita solo tus propias partidas** y guarda siempre una copia: una partida editada puede dejar de cargar.
+- **Lo usas bajo tu responsabilidad.** Savesmith se ofrece tal cual, sin ninguna garantía. Hasta donde lo permita la ley, sus
+  autores no se hacen responsables del mal uso de la herramienta ni de sus consecuencias: partidas perdidas o dañadas,
+  sanciones, suspensiones de cuenta o cualquier otro daño (ver las secciones 15 y 16 de `LICENSE`).
+- Cumplir las condiciones de uso de cada juego y de PlayStation Network es cosa de quien lo usa.
+
 ## Juegos
 
 | Juego | Estado |

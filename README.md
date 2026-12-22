@@ -14,6 +14,17 @@ and Spanish.
 > Use it with your own saves and in single-player. Savesmith keeps the PS5's original copy of every download before it
 > sends anything back.
 
+## Notice: offline play only
+
+- **Use edited saves only offline and in single-player.** In a game with online features, such as Elden Ring, going online
+  with an edited save can get your account penalised or banned, and it spoils the game for others. Savesmith isn't meant for
+  gaining an advantage online or for getting around anti-cheat systems.
+- **Edit only your own saves** and always keep a copy: an edited save may stop loading.
+- **You use it at your own risk.** Savesmith comes as is, with no warranty. To the extent the law allows, its authors aren't
+  liable for misuse of the tool or for what comes of it: lost or damaged saves, penalties, account suspensions or any other
+  damage (see sections 15 and 16 of `LICENSE`).
+- Following the terms of each game and of PlayStation Network is up to the person using it.
+
 ## Games
 
 | Game | Status |
