@@ -1,4 +1,4 @@
-"""Draws savesmith.ico from the same shapes as games/kcd2/ui/icon.svg (no image library needed).
+"""Draws savesmith.ico from the same shapes as core/ui/icon.svg (no image library needed).
 
 Run: python packaging/make_icon.py
 """

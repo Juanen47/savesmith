@@ -1,13 +1,7 @@
-"""Local web interface for the KCD2 save editor.
+"""The KCD2 page's own API: reads saves and writes edited copies. core/webserver.py serves it at /kcd2/.
 
-    python -I tools/webui.py [--port 8765] [--no-browser]
-
-Serves ui/ and a small JSON API on 127.0.0.1 only. It reads decrypted zips from the project folder and out/, and
-writes edited zips to out/ (never over an input). Requests must come from the page itself: the Host header must be
-the local address, and every POST needs the X-KCD2 header (a page on another site can't send it without a CORS
-preflight, which this server never answers).
+Edited copies of a PS5 download go in its folder; those of any other zip go to edited/kcd2 (never over an input).
 """
-import argparse
 import datetime as dt
 import json
 import os
@@ -15,17 +9,14 @@ import re
 import struct
 import sys
 import tempfile
-import unicodedata
 import threading
-import urllib.parse
-import webbrowser
+import unicodedata
 import zipfile
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from kcd2_ps5 import GAME  # noqa: E402  (also puts core/ on the path)
-import flows as F  # noqa: E402
+from gamepage import Page, Zips  # noqa: E402
 import kcd2  # noqa: E402
 import kcd2edit as E  # noqa: E402
 import levels  # noqa: E402
@@ -34,9 +25,6 @@ import ps5link as L  # noqa: E402
 ROOT = os.path.abspath(os.path.join(HERE, '..'))
 UI = os.path.join(ROOT, 'ui')
 OUT = os.path.join(str(L.DATA), 'edited', 'kcd2')   # edited copies of zips that didn't come from a PS5 download
-TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
-         '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png',
-         '.json': 'application/json; charset=utf-8'}
 REGIONS = {'trosecko': 'Trosky', 'kutnohorsko': 'Kuttenberg'}
 SAVE_TYPES = {'ManualSave': 'Manual save', 'AutoSave': 'Autosave', 'ExitSave': 'Exit save',
               'PermanentSave': 'Permanent save'}
@@ -74,48 +62,7 @@ def _download_tables(body):
 
 
 # ---- zips
-def _is_save_zip(p):
-    try:
-        with zipfile.ZipFile(p) as z:
-            return any(m.startswith(E.SAVE_DIRS[0] + '/') for m in z.namelist())
-    except (zipfile.BadZipFile, OSError):
-        return False
-
-
-def zip_entries():
-    """[(id, path, kind)] of the decrypted zips Savesmith may open: the project folder and out/ ('file'/'edited'), and
-    the PS5 downloads in ~/Documents/Savesmith ('ps5'/'ps5-edited'). Ids are what the page sends back."""
-    found = []
-    for d, kind in ((ROOT, 'file'), (OUT, 'edited')):
-        if os.path.isdir(d):
-            for n in sorted(os.listdir(d)):
-                p = os.path.join(d, n)
-                if n.lower().endswith('.zip') and os.path.isfile(p) and _is_save_zip(p):
-                    found.append((os.path.relpath(p, ROOT).replace('\\', '/'), p, kind))
-    for lib in F.libraries(GAME):
-        stamp = os.path.basename(lib['library'])
-        for p, kind in ([(lib['zip'], 'ps5')] if lib['zip'] else []) + [(e, 'ps5-edited') for e in lib['edited']]:
-            found.append(('ps5:%s/%s' % (stamp, os.path.basename(p)), p, kind))
-    return found
-
-
-def zip_paths():
-    return [p for _, p, _ in zip_entries()]
-
-
-def checked_zip(zid):
-    """Map a zip id from the page back to a listed file (no other path is accepted)."""
-    for i, p, _ in zip_entries():
-        if i == zid:
-            return p
-    raise LookupError('zip not found: %s' % zid)
-
-
-def library_of(path):
-    """The Savesmith download folder a zip belongs to, or None."""
-    d = os.path.dirname(os.path.abspath(path))
-    root = os.path.abspath(str(L.downloads_root(GAME.id)))
-    return d if os.path.dirname(d) == root and (os.path.isfile(os.path.join(d, 'savesmith.json')) or os.path.isfile(os.path.join(d, 'forja.json'))) else None
+ZIPS = Zips(GAME, ((ROOT, 'file'), (OUT, 'edited')))
 
 
 def describe(xml):
@@ -218,7 +165,7 @@ def save_model(s):
 
 
 def export(body):
-    path = checked_zip(body['zip'])
+    path = ZIPS.path(body['zip'])
     save = body['save']
     if not re.fullmatch(r'[a-z]+\d*', save or ''):
         raise ValueError('bad save name')
@@ -252,7 +199,7 @@ def export(body):
         if n not in E.VISIBLE_ATTRIBUTES:
             raise ValueError('unknown attribute %s' % n)
     stamp = dt.datetime.now().strftime('%Y%m%d-%H%M%S')
-    lib = library_of(path)
+    lib = ZIPS.library_of(path)
     if lib:
         out = os.path.join(lib, 'edited-%s-%s_dec.zip' % (save, stamp))
     else:
@@ -260,13 +207,9 @@ def export(body):
         stem = re.sub(r'_dec$', '', os.path.splitext(os.path.basename(path))[0])
         out = os.path.join(OUT, '%s_%s_%s_dec.zip' % (stem, save, stamp))
     log = E.apply_changes(path, out, save, changes, _catalog)
-    zid = next((i for i, p, _ in zip_entries() if os.path.abspath(p) == os.path.abspath(out)), None)
-    return {'output': out if lib else os.path.relpath(out, ROOT).replace('\\', '/'), 'zip': zid, 'log': log,
+    zid = ZIPS.id_of(out)
+    return {'output': out, 'zip': zid, 'log': log,
             'library': os.path.basename(lib) if lib else None}
-
-
-# ---- PS5 and GarlicSaves actions
-FLOWS = F.Flows(GAME)
 
 
 _names_cache = {}
@@ -290,130 +233,24 @@ def _fold(s):
     return ''.join(c for c in unicodedata.normalize('NFD', s.lower()) if unicodedata.category(c) != 'Mn')
 
 
-def _library_dir(stamp):
-    for lib in F.libraries(GAME):
-        if os.path.basename(lib['library']) == stamp:
-            return lib['library']
-    raise LookupError('download not found')
+def _find_items(q):
+    term, cat = _fold(q.get('q', '').strip()), q.get('cat', '')
+    tr = _item_names(q.get('lang', 'en'))
+    shown = lambda n: _fold(tr.get(n, n))
+    hits = [{'cls': g, 'name': n, 'cat': _categories.get(g, 'misc')} for g, n in _catalog.items()
+            if (term or cat) and (term in _fold(n) or term in shown(n) or term == g)
+            and (not cat or _categories.get(g, 'misc') == cat)]
+    hits.sort(key=lambda h: (not shown(h['name']).startswith(term), shown(h['name'])))
+    return {'available': bool(_catalog), 'items': hits[:60], 'total': len(hits)}
 
 
-def _send_back(body):
-    edited = checked_zip(body['zip'])
-    lib = library_of(edited)
-    if not lib or not os.path.basename(edited).startswith('edited-'):
-        raise ValueError('only an edited save from a PS5 download can be sent back')
-    return FLOWS.send(lib, edited)
-
-
-ACTIONS = {
-    '/api/garlic/signin': lambda b: FLOWS.sign_in(),
-    '/api/garlic/signout': lambda b: FLOWS.sign_out(),
-    '/api/ps5/discover': lambda b: FLOWS.discover(b.get('target') or None),
-    '/api/ps5/select': lambda b: FLOWS.select(str(b['hostId'])),
-    '/api/ps5/pair': lambda b: FLOWS.pair(),
-    '/api/ps5/use-gt-pairing': lambda b: FLOWS.copy_pairing(),
-    '/api/ps5/download': lambda b: FLOWS.start_download(),
-    '/api/ps5/choose': lambda b: FLOWS.choose(int(b['entryId'])),
-    '/api/ps5/cancel': lambda b: FLOWS.cancel(),
-    '/api/ps5/deleted': lambda b: FLOWS.save_deleted(),
-    '/api/ps5/decrypt': lambda b: FLOWS.decrypt_library(_library_dir(str(b['library']))),
-    '/api/ps5/send': _send_back,
-    '/api/tables/download': _download_tables,
-}
-
-
-# ---- HTTP
-class Handler(BaseHTTPRequestHandler):
-    server_version = 'kcd2edit'
-
-    def log_message(self, fmt, *args):
-        sys.stderr.write('[webui] %s\n' % (fmt % args))
-
-    def _host_ok(self):
-        host = (self.headers.get('Host') or '').split(':')[0]
-        return host in ('127.0.0.1', 'localhost')
-
-    def _send(self, code, body, ctype='application/json; charset=utf-8'):
-        data = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode('utf-8')
-        self.send_response(code)
-        self.send_header('Content-Type', ctype)
-        self.send_header('Content-Length', str(len(data)))
-        self.send_header('Cache-Control', 'no-store')
-        self.send_header('X-Content-Type-Options', 'nosniff')
-        self.send_header('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'")
-        self.end_headers()
-        self.wfile.write(data)
-
-    def do_GET(self):
-        if not self._host_ok():
-            return self._send(403, {'error': 'forbidden'})
-        u = urllib.parse.urlparse(self.path)
-        q = dict(urllib.parse.parse_qsl(u.query))
-        try:
-            if u.path == '/api/zips':
-                return self._send(200, [{'zip': i, 'name': os.path.basename(p), 'size': os.path.getsize(p), 'kind': k,
-                                         'edited': k in ('edited', 'ps5-edited')} for i, p, k in zip_entries()])
-            if u.path == '/api/state':
-                return self._send(200, FLOWS.state())
-            if u.path == '/api/saves':
-                return self._send(200, list_saves(checked_zip(q.get('zip', ''))))
-            if u.path == '/api/save':
-                return self._send(200, save_model(load(checked_zip(q.get('zip', '')), q.get('save', ''))))
-            if u.path == '/api/item':
-                return self._send(200, _item_info.get(q.get('cls', '').lower(), {}))
-            if u.path == '/api/catalog':
-                term = _fold(q.get('q', '').strip())
-                cat = q.get('cat', '')
-                tr = _item_names(q.get('lang', 'en'))
-                shown = lambda n: _fold(tr.get(n, n))
-                hits = [{'cls': g, 'name': n, 'cat': _categories.get(g, 'misc')} for g, n in _catalog.items()
-                        if (term or cat) and (term in _fold(n) or term in shown(n) or term == g)
-                        and (not cat or _categories.get(g, 'misc') == cat)]
-                hits.sort(key=lambda h: (not shown(h['name']).startswith(term), shown(h['name'])))
-                return self._send(200, {'available': bool(_catalog), 'items': hits[:60], 'total': len(hits)})
-        except (LookupError, ValueError, SystemExit) as e:
-            return self._send(400, {'error': str(e)})
-        name = 'index.html' if u.path in ('/', '') else u.path.lstrip('/')
-        p = os.path.abspath(os.path.join(UI, name))
-        if not p.startswith(UI + os.sep) or not os.path.isfile(p):
-            return self._send(404, {'error': 'not found'})
-        with open(p, 'rb') as f:
-            return self._send(200, f.read(), TYPES.get(os.path.splitext(p)[1], 'application/octet-stream'))
-
-    def do_POST(self):
-        if not self._host_ok() or self.headers.get('X-KCD2') != '1':
-            return self._send(403, {'error': 'forbidden'})
-        n = int(self.headers.get('Content-Length') or 0)
-        if n > 1_000_000:
-            return self._send(413, {'error': 'too large'})
-        try:
-            body = json.loads(self.rfile.read(n) or b'{}')
-            if self.path == '/api/export':
-                return self._send(200, export(body))
-            if self.path in ACTIONS:
-                return self._send(200, {'ok': True, 'task': ACTIONS[self.path](body)})
-        except F.Busy as e:
-            return self._send(409, {'error': str(e)})
-        except (LookupError, ValueError, KeyError, TypeError, SystemExit, RuntimeError, OSError) as e:
-            return self._send(400, {'error': str(e)})
-        return self._send(404, {'error': 'not found'})
-
-
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--port', type=int, default=8765)
-    ap.add_argument('--no-browser', action='store_true')
-    a = ap.parse_args()
-    srv = ThreadingHTTPServer(('127.0.0.1', a.port), Handler)
-    url = 'http://127.0.0.1:%d/' % a.port
-    print('Editor KCD2 en', url, '(Ctrl+C para salir)')
-    if not a.no_browser:
-        threading.Timer(0.5, webbrowser.open, (url,)).start()
-    try:
-        srv.serve_forever()
-    except KeyboardInterrupt:
-        pass
-
-
-if __name__ == '__main__':
-    main()
+PAGE = Page(
+    GAME, UI, ZIPS,
+    gets={
+        '/api/saves': lambda q: list_saves(ZIPS.path(q.get('zip', ''))),
+        '/api/save': lambda q: save_model(load(ZIPS.path(q.get('zip', '')), q.get('save', ''))),
+        '/api/item': lambda q: _item_info.get(q.get('cls', '').lower(), {}),
+        '/api/catalog': _find_items,
+    },
+    posts={'/api/export': export, '/api/tables/download': _download_tables},
+)

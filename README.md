@@ -30,7 +30,7 @@ and Spanish.
 | Game | Status |
 |---|---|
 | Kingdom Come: Deliverance II | Ready: tested on a PS5 (firmware 14.42), feature by feature below |
-| Elden Ring | In development, command line only: the first edits work on a PS5 ([games/eldenring](games/eldenring/README.md)) |
+| Elden Ring | In development: runes, attributes, materials and consumables ([games/eldenring](games/eldenring/README.md)) |
 | More games | Planned: Savesmith's transfer and encryption code is shared, and each new game only needs its own editor |
 
 ### Kingdom Come: Deliverance II
@@ -101,7 +101,7 @@ python -m pip install -r requirements.txt
 ```
 
 ```powershell
-python games/kcd2/tools/webui.py
+python core/webserver.py
 ```
 
 ### Build the installer
@@ -126,10 +126,13 @@ core/            shared by every game
   ps5crypt.py        decrypt and encrypt the save images
   flows.py           long tasks for the page (progress, log and error codes)
   games.py           PS5Game: what the shared code needs to know about a game
+  webserver.py       the local server: the page to choose a game and each game's page
+  gamepage.py        what a game's page gives the server (its zips and API calls)
+  ui/                styles, connection, downloads and translations every page shares
   TRANSFER.md        how Savesmith behaves with the PS5, and known cases
 vendor/poc/      PS5 Data Transfer, from GarlicTransfer (GPL-3.0, unchanged)
 games/<game>/    save format, editor, page, tests and docs of each game
-  ui/i18n/           translations of the page ({"English text": "translation"})
+  ui/                the game's own editor; i18n/ has its translations ({"English text": "translation"})
 packaging/       installer: build script, Inno Setup script and icon
 ```
 
@@ -138,12 +141,15 @@ packaging/       installer: build script, Inno Setup script and icon
 1. Create `games/<id>/` with its save reader and writer.
 2. Define its `PS5Game` (`PPSA…` titles, `sdimg_…` save image, backup copy and images sent back unchanged), as in
    `games/kcd2/tools/kcd2_ps5.py`.
-3. Pass that profile to `flows.Flows(game)` from the game's page.
+3. Write its page: `ui/index.html` and `ui/app.js` (see the comment at the top of `core/ui/shared.js`), and a module that
+   defines `PAGE`, as in `games/eldenring/tools/er_web.py`.
+4. Add it to `GAMES` in `core/webserver.py` and to `core/ui/index.html`.
 
 ### Adding a language
 
-The page is written in English. A language is one file, `games/<game>/ui/i18n/<code>.json`, mapping each English text
-to its translation; `{0}`, `{1}`… stand for the parts that change. Add the code and name to `LANGS` in `ui/i18n.js`.
+The page is written in English. A language is one file for what every game shares, `core/ui/i18n/<code>.json`, and one
+per game, `games/<game>/ui/i18n/<code>.json`, mapping each English text to its translation; `{0}`, `{1}`… stand for the
+parts that change. Add the code and name to `LANGS` in `core/ui/i18n.js`.
 
 ## Private data
 

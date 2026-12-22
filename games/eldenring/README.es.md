@@ -2,7 +2,7 @@
 
 [English](README.md) · **Español**
 
-En desarrollo: solo por línea de comandos, todavía sin página. **Juega sin conexión con una partida editada**: conectarte
+En desarrollo. **Juega sin conexión con una partida editada**: conectarte
 con ella puede acabar en la expulsión de la cuenta.
 
 | Puedes | Probado en una PS5 |
@@ -16,6 +16,10 @@ con ella puede acabar en la expulsión de la cuenta.
 | Añadir más de uno que ya tienes | Aún no |
 
 Probado el 22/12/2026 con un personaje de nivel 9 y la versión 262 de la partida.
+
+La página lo hace todo: arranca Savesmith con `python core/webserver.py` y elige Elden Ring. Falta probar en una PS5 la
+descarga y el envío desde la página de este juego; la prueba de arriba usó la línea de comandos, que ejecuta el mismo
+código:
 
 ```powershell
 python games/eldenring/tools/er.py download
@@ -34,8 +38,11 @@ personajes. `tools/er_save.py` describe la estructura. Visto en esta partida:
 - El otro contador es 384 más la posición de la última fila común en uso.
 - Nivel = suma de los ocho atributos - 79. El nivel y las runas totales están también en la lista de personajes del menú.
 
+Los nombres e ID de los objetos están en `tools/goods.json`, con límites (99 o 10) puestos por Savesmith, no leídos del
+juego.
+
 ## Fuentes
 
 [ER-Save-Editor](https://github.com/ClayAmore/ER-Save-Editor) de ClayAmore (Apache-2.0) y las notas de
 [PS5SaveGame-Toolkit](https://github.com/JKamsker/PS5SaveGame-Toolkit) de JKamsker (GPL-3.0), como referencia de la
-estructura. El código de aquí es propio de Savesmith. Sin relación con FromSoftware ni Bandai Namco.
+estructura. Los ID y nombres en inglés de los objetos vienen de ER-Save-Editor, que los tomó de [la tabla de The Grand Archives](https://github.com/The-Grand-Archives/Elden-Ring-CT-TGA). El código de aquí es propio de Savesmith. Sin relación con FromSoftware ni Bandai Namco.

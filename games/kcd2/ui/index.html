@@ -7,13 +7,14 @@
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" href="icon.svg">
 </head>
-<body>
+<body data-id="kcd2" data-name="Kingdom Come: Deliverance II" data-short="KCD2" data-mb="530">
 <header class="masthead">
   <div class="brand">
-    <span class="brand-name">Savesmith</span>
+    <a class="brand-name" href="../">Savesmith</a>
     <span class="brand-sub" data-i18n="Kingdom Come: Deliverance II saves on PS5">Kingdom Come: Deliverance II saves on PS5</span>
   </div>
-  <label class="lang"><span class="visually-hidden" data-i18n="Language">Language</span><select id="lang"></select></label>
+  <nav class="top"><a href="../" data-i18n="Change game">Change game</a>
+  <label class="lang"><span class="visually-hidden" data-i18n="Language">Language</span><select id="lang"></select></label></nav>
   <ol class="steps" id="steps">
     <li data-step="1"><span class="n">1</span><span data-i18n="Connect">Connect</span></li>
     <li data-step="2"><span class="n">2</span><span data-i18n="Download">Download</span></li>
@@ -61,6 +62,7 @@
 </dialog>
 
 <script src="i18n.js"></script>
+<script src="shared.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -18,7 +18,7 @@ MENU_DATA = MENU_BLOCK + 0x14C
 PROFILE_SIZE = 0x24C                            # one entry per slot in the list of characters
 ITEMS_AT, ITEMS, ITEMS_OLD, LAST_OLD_VERSION = 0x20, 0x1400, 0x1400 - 2, 81
 ATTRIBUTES = ('vigor', 'mind', 'endurance', 'strength', 'dexterity', 'intelligence', 'faith', 'arcane')
-P_ATTRS, P_LEVEL, P_RUNES, P_RUNES_TOTAL, P_NAME, P_END = 0x34, 0x60, 0x64, 0x68, 0x94, 0x1B0
+P_ATTRS, P_LEVEL, P_RUNES, P_RUNES_TOTAL, P_NAME, P_CLASS, P_END = 0x34, 0x60, 0x64, 0x68, 0x94, 0xB7, 0x1B0
 
 
 class FormatError(ValueError):
@@ -166,16 +166,19 @@ def _bag_counters(c):
     return c.offset + P_BAG + 4 + 12 * BAG_ROWS + 4 + 12 * KEY_ROWS
 
 
-def with_goods(b, slot, item, amount):
+def with_goods(b, slot, item, amount, most=99):
     """A copy with `amount` more of a material or consumable: added to its row, or as a new row after the last one."""
     c = _editable(b, slot)
     used = bag(b, c)
     at, handle = c.offset + P_BAG, GOODS | item
     if not 0 < item < 0x10000000:
         raise ValueError('unknown item')
+    keys = at + 4 + 12 * BAG_ROWS + 4
+    if any(_u32(b, keys + 12 * i) == handle for i in range(KEY_ROWS)):
+        raise ValueError('this item is kept with the key items')
     row = next((r for r in used if r[1] == handle), None)
-    if not 0 < amount + (row[2] if row else 0) <= 99 or amount < 1:
-        raise ValueError('the character can hold 1-99 of it')
+    if not 0 < amount + (row[2] if row else 0) <= most or amount < 1:
+        raise ValueError('the character can hold 1-%d of it' % most)
     out = bytearray(b)
     if row:
         struct.pack_into('<I', out, at + 4 + 12 * row[0] + 4, row[2] + amount)

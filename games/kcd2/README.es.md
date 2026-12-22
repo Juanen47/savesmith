@@ -12,7 +12,7 @@ Editor de Savesmith para KCD2: dinero, habilidades, atributos, puntos de ventaja
 Desde la raíz del repositorio:
 
 ```powershell
-python games/kcd2/tools/webui.py
+python core/webserver.py
 ```
 
 Se abre en el navegador y solo escucha en `127.0.0.1:8765`. El idioma se elige arriba a la derecha.
@@ -63,7 +63,7 @@ Sin ellas, los objetos se pueden añadir igualmente por su GUID.
 
 | Ruta | Qué es |
 |---|---|
-| `tools/` | Formato `.whs` (`whs_*.py`, `kcd2.py`), niveles, editor (`kcd2edit.py`), servidor de la interfaz (`webui.py`) y perfil PS5 (`kcd2_ps5.py`) |
+| `tools/` | Formato `.whs` (`whs_*.py`, `kcd2.py`), niveles, editor (`kcd2edit.py`), API de la página (`webui.py`) y perfil PS5 (`kcd2_ps5.py`) |
 | `ui/` | Interfaz web; `ui/i18n/es.json` es la traducción al castellano |
 | `tests/` | Prueba con un GarlicSaves simulado |
 | `FORMAT.es.md` | Formato de las partidas y resultados de las pruebas en PS5 |

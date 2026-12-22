@@ -1,6 +1,6 @@
 """Long-running flows behind the web UI: GarlicSaves sign-in, PS5 discovery and pairing, download + decrypt, and
 encrypt + send-back. One task runs at a time; its state (stage, message, progress, log, result or error) is polled
-by the page through webui.py.
+by the page through webserver.py.
 """
 import datetime as dt
 import json
@@ -74,20 +74,33 @@ def download_error(err, stage, tried):
 
 
 class Flows:
-    def __init__(self, game):
+    """The flows of one game. `share`: another game's Flows whose sign-in, console and task this one uses too, so two
+    pages never talk to the PS5 at once."""
+
+    def __init__(self, game, share=None):
         self.game = game                # games.PS5Game of the editor that runs these flows
-        self.lock = threading.RLock()
-        self.client = G.Client()
-        self.relay = None
-        self.consoles = []
-        self.console = None
-        self.signin = None              # {'user_code', 'verification_uri', 'expires'} while a sign-in waits
-        self.task = None                # the running or last task
-        self.download = None            # the open ps5link.Download
-        self.saves = []                 # the game's save entries while the page asks which one (several PS5 users)
-        self.choice = threading.Event() # set by choose() or cancel() while a download waits for the profile
-        self.chosen = None
-        self.cancelled = threading.Event()
+        self._hub = share._hub if share else {
+            'client': G.Client(),
+            'relay': None,
+            'consoles': [],
+            'console': None,
+            'signin': None,             # {'user_code', 'verification_uri', 'expires'} while a sign-in waits
+            'task': None,               # the running or last task
+            'download': None,           # the open ps5link.Download
+            'saves': [],                # the game's save entries while the page asks which one (several PS5 users)
+            'chosen': None,
+        }
+        self.lock = share.lock if share else threading.RLock()
+        self.choice = share.choice if share else threading.Event()  # set by choose() or cancel() while a download waits
+        self.cancelled = share.cancelled if share else threading.Event()
+
+    def _shared(name):
+        return property(lambda self: self._hub[name], lambda self, v: self._hub.__setitem__(name, v))
+
+    client, relay, consoles, console = _shared('client'), _shared('relay'), _shared('consoles'), _shared('console')
+    signin, task, download, saves, chosen = (_shared('signin'), _shared('task'), _shared('download'), _shared('saves'),
+                                             _shared('chosen'))
+    del _shared
 
     # ---- state for the page
     def state(self):
@@ -112,7 +125,7 @@ class Flows:
         if not t:
             return None
         return {k: t[k] for k in ('id', 'kind', 'stage', 'message', 'progress', 'error', 'code', 'result', 'running',
-                                  'started', 'wait')} | \
+                                  'started', 'wait', 'game')} | \
             {'stageElapsed': int(time.time() - t['stageSince']), 'log': t['log'][-60:]}
 
     # ---- task plumbing
@@ -122,7 +135,8 @@ class Flows:
                 raise Busy('a task is already running: %s' % self.task['kind'])
             t = {'id': int(time.time() * 1000), 'kind': kind, 'stage': 'starting', 'message': '', 'progress': None,
                  'error': None, 'code': None, 'result': None, 'running': True, 'started': time.time(),
-                 'stageSince': time.time(), 'wait': None, 'log': []}
+                 'stageSince': time.time(), 'wait': None, 'log': [],
+                 'game': {'id': self.game.id, 'name': self.game.name} if kind in ('download', 'decrypt', 'send') else None}
             self.task = t
             self.cancelled.clear()
 
@@ -501,7 +515,8 @@ class Flows:
     def save_deleted(self):
         """The player deleted the game's save on the PS5: the waiting send-back goes on."""
         t = self.task
-        if not (t and t['running'] and t['kind'] == 'send' and t['stage'] == 'delete_save'):
+        if not (t and t['running'] and t['kind'] == 'send' and t['stage'] == 'delete_save'
+                and t['game']['id'] == self.game.id):
             raise ValueError('no send-back is waiting')
         self.chosen = 'deleted'
         self.choice.set()

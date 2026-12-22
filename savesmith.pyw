@@ -29,7 +29,7 @@ def data_dir():
 
 def running():
     try:
-        with urllib.request.urlopen(URL + 'api/zips', timeout=2) as r:
+        with urllib.request.urlopen(URL + 'api/ping', timeout=2) as r:
             return r.status == 200
     except OSError:
         return False
@@ -44,10 +44,10 @@ def main():
     if sys.stdout is None or sys.executable.lower().endswith('pythonw.exe'):
         log = open(os.path.join(logs, 'savesmith.log'), 'a', encoding='utf-8', buffering=1)
         sys.stdout = sys.stderr = log
-    sys.path.insert(0, os.path.join(HERE, 'games', 'kcd2', 'tools'))
-    import webui
+    sys.path.insert(0, os.path.join(HERE, 'core'))
+    import webserver
     sys.argv = [sys.argv[0], '--port', str(PORT)]
-    webui.main()
+    webserver.main()
 
 
 if __name__ == '__main__':

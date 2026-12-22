@@ -73,7 +73,7 @@ foreach ($f in 'savesmith.pyw', 'LICENSE', 'NOTICE', 'README.md', 'README.es.md'
 Copy-Item (Join-Path $PSScriptRoot 'savesmith.ico') $Build
 
 # Quick check: the bundled Python must import Savesmith and its libraries on its own.
-& (Join-Path $Py 'python.exe') -c "import sys; sys.path.insert(0, r'$Build\games\kcd2\tools'); import cryptography, psutil, webui, poc.dt_source; print('bundle ok')"
+& (Join-Path $Py 'python.exe') -c "import sys; sys.path.insert(0, r'$Build\core'); import cryptography, psutil, webserver, poc.dt_source; webserver.load_pages(); print('bundle ok')"
 if ($LASTEXITCODE) { throw 'the bundled Python cannot load Savesmith' }
 
 # ---- 3. installer

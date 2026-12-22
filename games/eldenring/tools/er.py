@@ -1,4 +1,4 @@
-"""Elden Ring from the command line, until it has its own page.
+"""Elden Ring from the command line. The page (er_web.py) does the same.
 
     python games/eldenring/tools/er.py download      download and decrypt the save (the PS5 must be paired already)
     python games/eldenring/tools/er.py show [ZIP]    list the characters of a decrypted zip (the last download)
@@ -6,7 +6,6 @@
                                                     edited copy of the last download
     python games/eldenring/tools/er.py send ZIP      encrypt an edited copy and send it to the PS5
 """
-import datetime as dt
 import os
 import sys
 import time
@@ -14,9 +13,9 @@ import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from er_ps5 import GAME  # noqa: E402
+import er_edit  # noqa: E402
 import er_save  # noqa: E402
 import flows as F  # noqa: E402
-import ps5crypt as C  # noqa: E402
 
 
 def _wait(fl, on_stage=None):
@@ -47,22 +46,11 @@ def download():
 
 
 def edit(change):
-    """Write an edited copy of the last download, with change(memory.dat) in the main image and in the PS5's backup."""
+    """An edited copy of the last download."""
     lib = next((x for x in F.libraries(GAME) if x['zip']), None)
     if not lib:
         raise SystemExit('no decrypted save yet')
-    out = os.path.join(lib['library'], 'edited-memory-%s_dec.zip' % dt.datetime.now().strftime('%Y%m%d-%H%M%S'))
-    with zipfile.ZipFile(lib['zip']) as z, zipfile.ZipFile(out + '.part', 'w', zipfile.ZIP_STORED) as w:
-        names = [n for n in z.namelist() if n.startswith(GAME.main + '/')]
-        for folder in GAME.folders:
-            for n in names:
-                rel, data = n.split('/', 1)[1], z.read(n)
-                if rel == 'memory.dat':
-                    data = change(data)
-                elif rel == 'chives.json':
-                    data = C._chives(data, folder)
-                w.writestr('%s/%s' % (folder, rel), data)
-    os.replace(out + '.part', out)
+    out = er_edit.write_copy(lib['zip'], change)
     print(out)
     show(out)
 
