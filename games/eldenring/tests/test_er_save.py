@@ -187,9 +187,9 @@ class Reader(unittest.TestCase):
 
     def test_map_fragments(self):
         b = bytes(made_up()[0])
-        new = S.with_items(b, 3, [(0x40002198, 1, 1), (0x401EA61C, 1, 1)])
+        new = S.with_items(b, 3, [(i, 1, 1) for i in (0x40002198, 0x401EA61C, 0x40002AF8, 0x401EAFBE)])
         c = S.characters(new)[0]
-        self.assertEqual([S.held(new, c)[i] for i in (0x40002198, 0x401EA61C)], [1, 1])
+        self.assertEqual([S.held(new, c)[i] for i in (0x40002198, 0x401EA61C, 0x40002AF8, 0x401EAFBE)], [1] * 4)
         self.assertEqual(len(S.bag(new, c)), len(S.bag(b, S.characters(b)[0])))     # key items: not in the common rows
         with self.assertRaises(ValueError):
             S.with_items(new, 3, [(0x40002198, 1, 1)])

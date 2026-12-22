@@ -14,9 +14,11 @@ con ella puede acabar en la expulsión de la cuenta.
 | Subir Destreza, Inteligencia, Fe o Arcano, con su nivel | Aún no (mismo código) |
 | Añadir un material o consumible que no tienes | Sí |
 | Consumibles, arrojadizos y grasas hasta el tope del juego | Sí |
-| Añadir más de uno que ya tienes | Aún no |
+| Añadir más de uno que ya tienes | Sí |
 | Añadir armas mejoradas, armaduras, talismanes y hechicerías | Sí |
-| Añadir escudos, cenizas de guerra, encantamientos, espíritus y flechas | Aún no (mismo código) |
+| Añadir una categoría entera de una vez (uno de cada, o hasta el límite) | Sí, todas juntas: 2.172 de los 2.688 huecos |
+| Añadir runas doradas, lágrimas de cristal y los materiales, consumibles y grasas más nuevos de la expansión | Sí |
+| Añadir escudos, cenizas de guerra, encantamientos, espíritus y flechas | Sí |
 | Recibir las semillas doradas y lágrimas sagradas que faltan a los frascos (14 cargas, +12), y las bendiciones de la expansión | Sí |
 | Abrir huecos de hechizo (piedras de memoria, hasta 10) y de talismán (bolsas, hasta 4) | Sí |
 | Desbloquear el mapa, Tierras Intermedias y Tierra de las Sombras | Sí |
@@ -24,17 +26,19 @@ con ella puede acabar en la expulsión de la cuenta.
 | Quitar la niebla de las zonas sin explorar | Sí |
 | Desbloquear 362 gracias, por regiones | Sí |
 
-Probado el 22/12/2026 con un personaje de nivel 9 y la versión 262 de la partida.
+Probado el 22/12/2026 con un personaje, del nivel 9 al 713, y la versión 262 de la partida.
 
-La página lo hace todo: arranca Savesmith con `python core/webserver.py` y elige Elden Ring. Falta probar en una PS5 la
-descarga y el envío desde la página de este juego; la prueba de arriba usó la línea de comandos, que ejecuta el mismo
-código:
+La página lo hace todo: arranca Savesmith con `python core/webserver.py` y elige Elden Ring. El recorrido
+completo desde la página (descargar, editar y enviar) está probado en una PS5. La línea de comandos usa el mismo código:
 
 ```powershell
 python games/eldenring/tools/er.py download
 python games/eldenring/tools/er.py edit 0 runes=5000 strength=20 goods=10100:10
 python games/eldenring/tools/er.py send <zip editado>
 ```
+
+Fuera a propósito: llaves y objetos de misión, campanas y recetarios (van ligados a banderas de evento), vasijas y
+perfumes (dependen de los recipientes que lleves), recuerdos de jefes, objetos multijugador y contenido recortado.
 
 ## La partida
 

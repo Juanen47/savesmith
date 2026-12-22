@@ -38,6 +38,17 @@ def _held(b, c):
     return out
 
 
+def _topped(b, c):
+    """The weapons and spirit ashes held with their highest upgrade."""
+    out = set()
+    for item in S.held(b, c):
+        base = item - item % 10000 if item >> 28 == S.WEAPON else item - item % 100 + 24
+        i = ITEMS.get(base)
+        if i and i['up'] and item % 100 == (base + i['up']) % 100:
+            out.add(base)
+    return out
+
+
 def _saves(q):
     """The characters, shown by the page where other games show their saves."""
     path = ZIPS.path(q.get('zip', ''))
@@ -61,7 +72,7 @@ def _save(q):
     c = _character(b, int(q.get('save', '')))
     world, flask, limits = None, None, {}
     try:
-        held, items_ok = _held(b, c), True
+        held, items_ok, topped = _held(b, c), True, _topped(b, c)
         every = S.held(b, c)
         flask, limits = S.flasks(b, c), _limits(b, c)
         on = S.flags_on(b, c, [f for v in WORLD['map'].values() for f in v]
@@ -71,7 +82,7 @@ def _save(q):
                  'graces': [{'name': n, 'shadow': g['shadow'], 'total': len(g['flags']), 'on': len(on.intersection(g['flags']))}
                             for n, g in WORLD['graces'].items()]}
     except S.FormatError:
-        held, items_ok = {}, False
+        held, items_ok, topped = {}, False, set()
     return {
         'problems': list(c.problems), 'runes': c.runes, 'runesMax': S.MAX_RUNES, 'level': c.level,
         'attributes': [{'name': n, 'label': n.capitalize(), 'level': v, 'safe': n in S.SAFE_ATTRIBUTES}
@@ -79,7 +90,8 @@ def _save(q):
         'itemsOk': items_ok, 'world': world,
         'flask': flask and {'charges': flask[0], 'level': flask[1]},
         'categories': [{'name': c, 'tab': v['tab']} for c, v in CATEGORIES.items()],
-        'items': [{**i, 'held': held.get(i['id'], 0), 'max': limits.get(i['id'], i['max'])} for i in ITEMS.values()],
+        'items': [{**i, 'held': held.get(i['id'], 0), 'max': limits.get(i['id'], i['max']), 'topped': i['id'] in topped}
+                  for i in ITEMS.values()],
     }
 
 

@@ -16,7 +16,7 @@ const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" strok
 const state = {
   zips: [], zip: null, saves: [], save: null, model: null,
   view: 'connect', tab: 'runes', result: null, busy: false, flow: null, showLog: false, openedTask: null,
-  changes: null, find: { flasks: { q: '', cat: '' }, items: { q: '', cat: '' }, gear: { q: '', cat: 'Weapons' } },
+  changes: null, find: { flasks: { q: '', cat: '' }, items: { q: '', cat: '' }, gear: { q: '', cat: '' } },
 };
 resetChanges();
 
@@ -24,6 +24,15 @@ resetChanges();
 function resetChanges() { state.changes = { runes: null, attributes: {}, items: {}, upgraded: false, map: [], graces: [] }; }
 const item = id => state.model.items.find(i => i.id === +id);
 const tabOf = i => state.model.categories.find(c => c.name === i.cat).tab;
+// the categories of a tab as the page shows them, armour as one; each can be added whole
+const GROUPS = {
+  gear: [['Weapons', ['Weapons']], ['Shields and torches', ['Shields and torches']], ['Bows, staves and seals', ['Bows, staves and seals']],
+    ['Armour', ['Head', 'Chest', 'Arms', 'Legs']], ['Talismans', ['Talismans']], ['Ashes of war', ['Ashes of war']],
+    ['Sorceries', ['Sorceries']], ['Incantations', ['Incantations']], ['Spirit ashes', ['Spirit ashes']]],
+  items: ['Smithing stones', 'Gloveworts', 'Crafting materials', 'Consumables', 'Throwables', 'Greases', 'Golden runes', 'Arrows and bolts', 'Crystal tears'].map(c => [c, [c]]),
+};
+// equipment is missing if there is no copy, or none fully upgraded when that is what the player asked for
+const missing = (i, gear) => i.held < i.max && (!gear || !i.held || (state.changes.upgraded && !!i.up && !i.topped));
 const added = tab => state.model.items.filter(i => state.changes.items[i.id] && tabOf(i) === tab);
 const MAPS = { base: 'Lands Between', shadow: 'Land of Shadow' };
 const MANY = 12, SHOWN = 150;
@@ -88,7 +97,7 @@ function viewSaves() {
     : `<h2 class="section-title">${esc(T('What do you want to change?'))}</h2><div class="tasks">
       ${task('runes', T('Runes'), T('The runes you carry.'), T('Now {0}', `<span class="money">${fmtN(m.runes)}</span>`))}
       ${task('attrs', T('Attributes'), T('Strength, dexterity, intelligence, faith and arcane. The level goes up with them.'), T('Level {0}', m.level))}
-      ${task('items', T('Items'), T('Smithing stones, gloveworts, crafting materials, consumables and arrows.'), T('{0} to choose from', m.items.filter(i => tabOf(i) === 'items').length))}
+      ${task('items', T('Items'), T('Smithing stones, gloveworts, materials, consumables, golden runes, arrows and crystal tears.'), T('{0} to choose from', m.items.filter(i => tabOf(i) === 'items').length))}
       ${task('flasks', T('Flasks and slots'), T('Flasks to 14 charges and +12, slots for spells and talismans, and the blessings of the expansion.'), m.flask ? T('Now {0} charges, +{1}', m.flask.charges, m.flask.level) : '')}
       ${task('gear', T('Equipment'), T('Weapons, armour, talismans, ashes of war, spells and spirit ashes.'), T('{0} to choose from', m.items.filter(i => tabOf(i) === 'gear').length))}
       ${task('world', T('Map and graces'), T('The whole map and the sites of grace to travel to.'), m.world ? T('{0} of {1} sites of grace', m.world.graces.reduce((n, g) => n + g.on, 0), m.world.graces.reduce((n, g) => n + g.total, 0)) : '')}
@@ -172,11 +181,21 @@ function hits(tab) {
 }
 const wrongLayout = () => `<p class="panel-intro">${esc(T('Savesmith can’t change this in this character: its data isn’t laid out as expected.'))}</p>`;
 
+function groupRows(tab) {
+  const gear = tab === 'gear', c = state.changes;
+  return GROUPS[tab].map(([name, cats]) => {
+    const all = state.model.items.filter(i => cats.includes(i.cat)), left = all.filter(i => missing(i, gear)), on = left.length && left.every(i => c.items[i.id]);
+    const note = gear ? T('You have {0} of {1}', all.length - left.length, all.length) : T('{0} of {1} at the maximum', all.length - left.length, all.length);
+    return `<div class="row${on ? ' changed' : ''}" style="grid-template-columns:1fr auto"><span class="name">${esc(T(name))}<small>${esc(note)}</small></span>
+      ${left.length ? `<button class="btn small${on ? '' : ' ghost'}" data-group="${esc(name)}" aria-pressed="${!!on}" aria-label="${esc(on ? T('Will be added: {0}', T(name)) : T('Add all: {0}', T(name)))}">${esc(on ? T('Will be added') : T('Add all ({0})', left.length))}</button>` : `<span class="label">${esc(T('Complete'))}</span>`}</div>`;
+  }).join('');
+}
+
 function panelItems(tab) {
   const m = state.model, f = state.find[tab], gear = tab === 'gear', flasks = tab === 'flasks', c = state.changes;
-  const head = `<div class="panel-head"><h2>${esc(T(gear ? 'Equipment' : flasks ? 'Flasks and slots' : 'Items'))}</h2><span class="sign ok">${esc(gear ? T('Tested on PS5: weapons, armour, talismans and sorceries') : T('Tested on PS5'))}</span></div>`;
+  const head = `<div class="panel-head"><h2>${esc(T(gear ? 'Equipment' : flasks ? 'Flasks and slots' : 'Items'))}</h2>${tested()}</div>`;
   if (!m.itemsOk) return head + wrongLayout();
-  const found = hits(tab), room = found.filter(i => i.held < i.max && !(gear && i.held));
+  const found = hits(tab), room = found.filter(i => missing(i, gear));
   const line = i => {
     const n = c.items[i.id] || 0, left = i.max - i.held, name = I18N.item(i.name) + (i.up && c.upgraded ? ` +${i.up}` : '');
     return `<div class="item${n ? ' added' : ''}"><span>${esc(name)}<br><small>${esc(flasks && i.held >= i.max ? T('You need no more') : i.held ? T('You carry {0} of {1}', fmtN(i.held), fmtN(i.max)) : T('Up to {0}', fmtN(i.max)))}</small></span><span></span>
@@ -186,8 +205,9 @@ function panelItems(tab) {
         <button data-item="${i.id}:1" aria-label="${esc(T('More'))}"${n < left ? '' : ' disabled'}>+</button></span></div>`;
   };
   return `${head}
-    <p class="panel-intro">${esc(flasks ? T('Seeds and tears are spent in the game: rest at a site of grace and choose Flasks. Memory stones (one more spell slot each) and talisman pouches work just by having them.') : gear ? T('Choose what to add. It goes to your inventory, ready to equip.') : T('Choose how many to add. The limits are the game’s own, except throwables, which stop at 10.'))}</p>
-    ${flasks ? '' : `<div class="search">
+    <p class="panel-intro">${esc(flasks ? T('Seeds and tears are spent in the game: rest at a site of grace and choose Flasks. Memory stones (one more spell slot each) and talisman pouches work just by having them.') : gear ? T('Choose what to add. It goes to your inventory, ready to equip.') : T('Choose how many to add. The limits are the game’s own, except throwables, which stop at 10. Crystal tears need the Flask of Wondrous Physick.'))}</p>
+    ${flasks ? '' : `<h3 class="group-title">${esc(T('By category'))}</h3><div class="rows">${groupRows(tab)}</div>
+    <h3 class="group-title">${esc(T('One by one'))}</h3><div class="search">
       <input class="input" id="find-q" type="search" value="${esc(f.q)}" placeholder="${esc(T('Search an item'))}" aria-label="${esc(T('Search an item'))}" autocomplete="off">
       <select class="input" id="find-c" aria-label="${esc(T('Category'))}"><option value="">${esc(T('Every category'))}</option>${m.categories.filter(x => x.tab === tab).map(x => `<option value="${esc(x.name)}"${x.name === f.cat ? ' selected' : ''}>${esc(T(x.name))}</option>`).join('')}</select>
     </div>`}
@@ -256,11 +276,17 @@ document.addEventListener('click', e => {
     c.graces = [...new Set([...c.graces, ...some])];
     return draw();
   }
+  if (d.group) {
+    const gear = state.tab === 'gear', cats = GROUPS[state.tab].find(g => g[0] === d.group)[1];
+    const left = state.model.items.filter(i => cats.includes(i.cat) && missing(i, gear)), on = left.every(i => c.items[i.id]);
+    for (const i of left) setItem(i.id, on ? 0 : gear ? 1 : i.max);
+    return redraw();
+  }
   if (d.act === 'max-runes') { setRunes(state.model.runesMax); return draw(); }
   if (d.act === 'upgraded') { c.upgraded = !c.upgraded; return redraw(); }
   if (d.act === 'all') {
     const gear = state.tab === 'gear';
-    for (const i of hits(state.tab)) if (!gear) setItem(i.id, i.max); else if (!i.held && !c.items[i.id]) setItem(i.id, 1);
+    for (const i of hits(state.tab)) if (!gear) setItem(i.id, i.max); else if (missing(i, true) && !c.items[i.id]) setItem(i.id, 1);
     return redraw();
   }
   if (d.act === 'reset-world') { c.map = []; c.graces = []; return draw(); }

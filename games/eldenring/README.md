@@ -14,9 +14,11 @@ account banned.
 | Raise dexterity, intelligence, faith or arcane, with their level | Not yet (same code) |
 | Add a material or consumable you don't have | Yes |
 | Consumables, throwables and greases at the game's own limit | Yes |
-| Add more of one you already have | Not yet |
+| Add more of one you already have | Yes |
 | Add upgraded weapons, armour, talismans and sorceries | Yes |
-| Add shields, ashes of war, incantations, spirit ashes and arrows | Not yet (same code) |
+| Add a whole category at once (one of each, or up to the limit) | Yes, all of them together: 2,172 of the 2,688 places |
+| Add golden runes, crystal tears and the expansion's newer materials, consumables and greases | Yes |
+| Add shields, ashes of war, incantations, spirit ashes and arrows | Yes |
 | Get the Golden Seeds and Sacred Tears the flasks still need (14 charges, +12), and the expansion's blessings | Yes |
 | Open spell slots (memory stones, up to 10) and talisman slots (pouches, up to 4) | Yes |
 | Unlock the map, Lands Between and Land of Shadow | Yes |
@@ -24,16 +26,19 @@ account banned.
 | Clear the fog of unexplored areas | Yes |
 | Unlock 362 sites of grace, by region | Yes |
 
-Tested on 22 Dec 2026 with one level 9 character, save version 262.
+Tested on 22 Dec 2026 with one character, from level 9 to 713, save version 262.
 
-The page does it all: start Savesmith with `python core/webserver.py` and choose Elden Ring. The page's own download and
-send for this game are still to be tested on a PS5; the test above used the command line, which runs the same code:
+The page does it all: start Savesmith with `python core/webserver.py` and choose Elden Ring. The whole trip from the page
+(download, edit and send) is tested on a PS5. The command line runs the same code:
 
 ```powershell
 python games/eldenring/tools/er.py download
 python games/eldenring/tools/er.py edit 0 runes=5000 strength=20 goods=10100:10
 python games/eldenring/tools/er.py send <edited zip>
 ```
+
+Left out on purpose: keys and quest items, bell bearings and cookbooks (tied to event flags), pots and perfumes (they
+depend on the containers you carry), boss remembrances, multiplayer items and cut content.
 
 ## The save
 

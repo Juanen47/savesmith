@@ -23,8 +23,9 @@ P_ATTRS, P_LEVEL, P_RUNES, P_RUNES_TOTAL, P_NAME, P_CLASS, P_END = 0x34, 0x60, 0
 P_FLASKS = 0xF9                                 # u8, u8: charges of the crimson and the cerulean flask
 P_POUCHES = 0xBE                                # u8: talisman slots beyond the first, 0-3
 MEMORY_STONE, POUCH = 0x4000272E, 0x40002738
-# key items, kept in their own rows: these two and the map fragments of both lands
-KEY_ITEMS = {MEMORY_STONE, POUCH, *range(0x40002198, 0x400021AB), *range(0x401EA618, 0x401EA61D)}
+# key items, kept in their own rows: these two, the map fragments and the crystal tears of both lands
+KEY_ITEMS = {MEMORY_STONE, POUCH, *range(0x40002198, 0x400021AB), *range(0x401EA618, 0x401EA61D),
+             *range(0x40002AF8, 0x40002B18), *range(0x401EAF78, 0x401EAFBF, 10)}
 SEEDS, MOST_CHARGES = (1, 1, 2, 2, 3, 3, 4, 4, 5, 5), 14     # Golden Seeds for each charge after the first four
 
 
