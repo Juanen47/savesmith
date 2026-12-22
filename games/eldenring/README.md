@@ -20,8 +20,8 @@ account banned.
 | Get the Golden Seeds and Sacred Tears the flasks still need (14 charges, +12), and the expansion's blessings | Yes |
 | Open spell slots (memory stones, up to 10) and talisman slots (pouches, up to 4) | Yes |
 | Unlock the map, Lands Between and Land of Shadow | Yes |
-| Add the 24 map fragments along with it | Not yet |
-| Clear the fog of unexplored areas | Not yet |
+| Add the 24 map fragments along with it | Yes |
+| Clear the fog of unexplored areas | Yes |
 | Unlock 362 sites of grace, by region | Yes |
 
 Tested on 22 Dec 2026 with one level 9 character, save version 262.

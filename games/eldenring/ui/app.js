@@ -209,7 +209,7 @@ function panelWorld() {
     ${done ? `<span class="label">${esc(T('Unlocked'))}</span>` : `<button class="btn small${on ? '' : ' ghost'}" ${attr} aria-pressed="${on}">${esc(on ? T('Will be unlocked') : T('Unlock'))}</button>`}</div>`;
   const maps = [['base', T(MAPS.base), T('Surface and underground, with its 19 map fragments')],
     ['shadow', T(MAPS.shadow), T('Shadow of the Erdtree, with its 5 map fragments')],
-    ['fog', T('Clear the fog'), T('Shows every area as if you had been there. Not tested on PS5 yet.')]]
+    ['fog', T('Clear the fog'), T('Shows every area as if you had been there.')]]
     .map(([k, name, note]) => row(`data-map="${k}"`, name, note, w.map[k], c.map.includes(k))).join('');
   const graces = shadow => w.graces.filter(g => g.shadow === shadow).map(g => row(`data-grace="${esc(g.name)}"`, T(g.name), T('{0} of {1} sites of grace', g.on, g.total), g.on === g.total, c.graces.includes(g.name))).join('');
   const group = shadow => `<h3 class="group-title">${esc(T('Sites of grace: {0}', T(MAPS[shadow ? 'shadow' : 'base'])))}</h3>

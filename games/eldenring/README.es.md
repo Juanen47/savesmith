@@ -20,8 +20,8 @@ con ella puede acabar en la expulsión de la cuenta.
 | Recibir las semillas doradas y lágrimas sagradas que faltan a los frascos (14 cargas, +12), y las bendiciones de la expansión | Sí |
 | Abrir huecos de hechizo (piedras de memoria, hasta 10) y de talismán (bolsas, hasta 4) | Sí |
 | Desbloquear el mapa, Tierras Intermedias y Tierra de las Sombras | Sí |
-| Añadir con él los 24 fragmentos de mapa | Aún no |
-| Quitar la niebla de las zonas sin explorar | Aún no |
+| Añadir con él los 24 fragmentos de mapa | Sí |
+| Quitar la niebla de las zonas sin explorar | Sí |
 | Desbloquear 362 gracias, por regiones | Sí |
 
 Probado el 22/12/2026 con un personaje de nivel 9 y la versión 262 de la partida.
