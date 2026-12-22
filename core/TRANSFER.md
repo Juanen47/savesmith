@@ -29,11 +29,12 @@ In every other case the task ends with a code, and the page explains what happen
 | Code | What happened |
 |---|---|
 | `power_closed` | The PS5 closed the connection at the power step (`EOFError ... 0/24 bytes`): it went into rest mode or turned off. It needs a full restart; retrying doesn't help. |
-| `power_timeout` | Nobody pressed the button in time. |
-| `console_rejected` | The PS5 turned the request down (for example result 0x12, its own wait for the button running out). |
+| `power_timeout` | Nobody pressed the button in time (the PS5's result 0x12 too). The pairing is kept. |
+| `console_rejected` | The PS5 turned the request down. |
 | `pairing_rejected` | The PS5 no longer takes the saved pairing; Savesmith sets it aside and you pair again. |
 | `console_timeout` | The PS5 didn't answer. Another tool (GarlicTransfer, Save Garage) may be using Data Transfer. |
 | `key_timeout`, `key_rate_limited`, `key_refused` | GarlicSaves was slow, rate-limited or refused the sign-in. The record of key requests decides (`keyrelay.Derivation`). |
+| `garlic_down` | Sending: the GarlicSaves API doesn't answer. Checked before asking to delete the save. |
 | `no_save`, `cancelled`, `download_failed` | No saves of the game, cancelled by the user, or any other failure. |
 
 After 90 s at the power step, the page explains what to check.

@@ -65,6 +65,8 @@ def download_error(err, stage, tried):
         return 'pairing_rejected'
     if 'identity changed' in m:
         return 'console_changed'
+    if stage == 'power' and 'result 0x12.' in m:        # the PS5's own wait for the button ran out
+        return 'power_timeout'
     if 'rejected' in m:
         return 'console_rejected'
     closed = m.startswith(('eoferror', 'connectionreseterror', 'connectionabortederror', 'brokenpipeerror')) \
@@ -76,6 +78,14 @@ def download_error(err, stage, tried):
     if stage == 'power':
         return 'power_timeout'
     return 'key_timeout' if any(d.late() for d in tried) else 'console_timeout'
+
+
+def send_error(tried):
+    """The code for a send-back that failed because its last key request did, or None. The PS5 only closes the
+    connection then, so without this the console would get the blame."""
+    if not tried or not tried[-1].late() and tried[-1].reason != 'rate_limited':
+        return None
+    return {'refused': 'key_refused', 'rate_limited': 'key_rate_limited'}.get(tried[-1].reason, 'garlic_down')
 
 
 class Flows:
@@ -499,6 +509,8 @@ class Flows:
                 done.write_text(json.dumps(stamp), 'utf-8')
             C.install_images(images, str(_images(lib, meta)), str(lib / 'original'))
             self._check_originals(lib, images)
+            if not self.client.alive():     # the keys come from there: don't let the player delete a save for nothing
+                raise Failure('garlic_down', 'no answer from the GarlicSaves API; nothing was sent')
             # only now, with the save encrypted and the PS5's own copy safe here, may the player delete it on the PS5
             self.chosen = None
             self.choice.clear()
@@ -510,10 +522,18 @@ class Flows:
                 raise Failure('cancelled', 'send cancelled before anything was deleted; the PS5 keeps its save')
             self._say(t, 'sending', 'On the PS5: Settings › System › System Software › Data Transfer, then choose “Savesmith”. '
                       'Don’t press the power button: Savesmith does it by itself.')
-            L.upload(console, relay, lib, meta['owner'], meta['title'], meta['entryId'], meta.get('userName'),
-                     lambda e: self._say(t, 'done' if e.get('type') == 'done' else None, e.get('message'))
-                     if e.get('message') else None,
-                     lambda line: self._log(t, line))
+            t0 = time.monotonic()
+            try:
+                L.upload(console, relay, lib, meta['owner'], meta['title'], meta['entryId'], meta.get('userName'),
+                         lambda e: self._say(t, 'done' if e.get('type') == 'done' else None, e.get('message'))
+                         if e.get('message') else None,
+                         lambda line: self._log(t, line))
+            except RuntimeError as e:
+                tried = relay.since(t0)
+                code = send_error(tried)
+                if not code:
+                    raise
+                raise Failure(code, '%s [%s]' % (e, tried[-1].summary())) from None
             return {'sent': True}
         return self._start('send', run)
 

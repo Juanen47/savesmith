@@ -230,7 +230,7 @@ def main():
 def check_download_errors():
     """flows.download_error names a failed download as Save Garage's cases do."""
     import keyrelay
-    from flows import download_error as E
+    from flows import download_error as E, send_error
 
     def deriv(reason=None, seconds=1):
         d = keyrelay.Derivation(); d.started -= seconds; d.ended = d.started + seconds; d.reason = reason
@@ -243,7 +243,10 @@ def check_download_errors():
     assert E(eof, 'connecting', [deriv('abandoned')]) == 'key_timeout'
     assert E(eof, 'connecting', [deriv('rate_limited')]) == 'key_rate_limited'
     assert E(eof, 'connecting', [deriv('refused')]) == 'key_refused'
-    assert E('client rejected Data Transfer with result 0x12.', 'power', []) == 'console_rejected'
+    assert E('client rejected Data Transfer with result 0x12. The saved pairing was not accepted', 'power', []) == 'power_timeout'
+    assert [send_error(x) for x in ([], [deriv()], [deriv('timeout')], [deriv('rate_limited')], [deriv('refused')])] == \
+        [None, None, 'garlic_down', 'key_rate_limited', 'key_refused']
+    assert E('client rejected Data Transfer with result 0x11.', 'power', []) == 'console_rejected'
     assert E('the PS5 refused the saved pairing: pair it again', 'connecting', []) == 'pairing_rejected'
     assert E('boom', 'downloading', []) == 'download_failed'
 

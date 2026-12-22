@@ -28,11 +28,12 @@ En el resto de casos la tarea termina con un código, y la interfaz explica qué
 | Código | Qué pasó |
 |---|---|
 | `power_closed` | La PS5 cerró la conexión en el paso del botón (`EOFError ... 0/24 bytes`): entró en reposo o se apagó. Hay que reiniciarla del todo; reintentar no sirve. |
-| `power_timeout` | Nadie pulsó el botón a tiempo. |
-| `console_rejected` | La PS5 rechazó la petición (por ejemplo, resultado 0x12, que se agote su propia espera del botón). |
+| `power_timeout` | Nadie pulsó el botón a tiempo (también el resultado 0x12 de la PS5). El emparejamiento se conserva. |
+| `console_rejected` | La PS5 rechazó la petición. |
 | `pairing_rejected` | La PS5 ya no acepta el emparejamiento guardado; Savesmith lo aparta y hay que emparejar. |
 | `console_timeout` | La PS5 no contestó. Puede que otra herramienta (GarlicTransfer, Save Garage) esté usando la Transferencia de datos. |
 | `key_timeout`, `key_rate_limited`, `key_refused` | GarlicSaves tardó, limitó o rechazó la sesión. Lo decide el registro de peticiones de claves (`keyrelay.Derivation`). |
+| `garlic_down` | Al enviar: la API de GarlicSaves no contesta. Se comprueba antes de pedir que se borre la partida. |
 | `no_save`, `cancelled`, `download_failed` | Sin partidas del juego, cancelada por el usuario, o cualquier otro fallo. |
 
 A los 90 s en el paso del botón, la interfaz explica qué comprobar.

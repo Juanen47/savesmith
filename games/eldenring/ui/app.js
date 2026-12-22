@@ -170,7 +170,6 @@ function hits(tab) {
   const f = state.find[tab], q = fold(f.q.trim());
   return state.model.items.filter(i => tabOf(i) === tab && (!f.cat || i.cat === f.cat) && (!q || fold(i.name).includes(q) || fold(I18N.item(i.name)).includes(q)));
 }
-const untested = () => `<span class="sign warn">${esc(T('Not tested on PS5 yet'))}</span>`;
 const wrongLayout = () => `<p class="panel-intro">${esc(T('Savesmith can’t change this in this character: its data isn’t laid out as expected.'))}</p>`;
 
 function panelItems(tab) {
@@ -204,7 +203,7 @@ function panelItems(tab) {
 
 function panelWorld() {
   const m = state.model, w = m.world, c = state.changes;
-  const head = `<div class="panel-head"><h2>${esc(T('Map and graces'))}</h2>${untested()}</div>`;
+  const head = `<div class="panel-head"><h2>${esc(T('Map and graces'))}</h2>${tested()}</div>`;
   if (!w) return head + wrongLayout();
   const row = (attr, name, note, done, on) => `<div class="row${on ? ' changed' : ''}" style="grid-template-columns:1fr auto"><span class="name">${esc(name)}<small>${esc(note)}</small></span>
     ${done ? `<span class="label">${esc(T('Unlocked'))}</span>` : `<button class="btn small${on ? '' : ' ghost'}" ${attr} aria-pressed="${on}">${esc(on ? T('Will be unlocked') : T('Unlock'))}</button>`}</div>`;

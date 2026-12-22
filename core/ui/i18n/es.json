@@ -253,5 +253,9 @@
  "Only for playing offline. Savesmith isn’t responsible for any misuse.": "Solo para jugar sin conexión. Savesmith no se hace responsable de un mal uso.",
  "Savesmith is busy with {0}. Finish there first.": "Savesmith está ocupado con {0}. Termina allí primero.",
  "There are no decrypted saves yet. Download yours from the PS5 on the Connect step.": "Todavía no hay partidas descifradas. Descarga las tuyas de la PS5 en el paso Conectar.",
- "Open a decrypted copy of your saves. Savesmith never changes it: every time you save your changes, it makes a new copy.": "Abre una copia descifrada de tus partidas. Savesmith nunca la modifica: cada vez que guardas los cambios crea una copia nueva."
+ "Open a decrypted copy of your saves. Savesmith never changes it: every time you save your changes, it makes a new copy.": "Abre una copia descifrada de tus partidas. Savesmith nunca la modifica: cada vez que guardas los cambios crea una copia nueva.",
+ "GarlicSaves isn’t answering": "GarlicSaves no contesta",
+ "The transfer keys come from its servers, and they are down or overloaded. Nothing is wrong with your PS5, and your edited copy is safe on this PC, already encrypted.": "Las claves de la transferencia vienen de sus servidores, que están caídos o saturados. A tu PS5 no le pasa nada, y tu copia editada está a salvo en este PC, ya cifrada.",
+ "Leave the Data Transfer screen on the PS5.": "Sal de la pantalla de Transferencia de datos en la PS5.",
+ "Wait a while and send it again. If you had already deleted the save on the PS5, don’t create a new one.": "Espera un rato y vuelve a enviarla. Si ya habías borrado la partida en la PS5, no crees otra nueva."
 }

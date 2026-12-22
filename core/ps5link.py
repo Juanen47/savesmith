@@ -112,6 +112,9 @@ def discover(target=None, timeout=3):
 
 
 # ---- pairing
+BUTTON_NOT_PRESSED = 0x12   # the PS5's own wait for its power button ran out
+
+
 def pairing_path(console):
     return DATA / 'pairings' / ('%s-%s' % (console['hostId'].upper(), console['firmware'].upper())) / 'pairing-prefix.bin'
 
@@ -210,6 +213,8 @@ class Download:
             self.ready.set()
         elif t == 'error':
             self.error = str(e.get('message') or 'download failed')
+        elif t == 'pairingRejected' and e.get('result') == BUTTON_NOT_PRESSED:
+            return                  # says nothing about the pairing, which stays; the error comes in the next event
         elif t == 'pairingRejected':
             self.error = 'the PS5 refused the saved pairing: pair it again'
             try:

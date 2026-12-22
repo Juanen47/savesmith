@@ -172,6 +172,14 @@ class Client:
             raise GarlicError('GarlicSaves error %d: %s' % (status, _err(ans)), status)
         return status, ans if isinstance(ans, dict) else {}
 
+    def alive(self, timeout=15):
+        """True when the GarlicSaves API answers anything but a server error. The website can be up while it hangs."""
+        try:
+            self.request('GET', '/api/v1/status', timeout=timeout)
+        except GarlicError as e:
+            return e.status is not None and e.status < 500
+        return True
+
     # ---- sign-in (device authorisation)
     def start_sign_in(self):
         _, a = self.request('POST', '/api/v1/device/code', json.dumps({'name': DEVICE_NAME}).encode(),
