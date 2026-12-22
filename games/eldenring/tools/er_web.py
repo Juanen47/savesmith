@@ -15,10 +15,27 @@ import er_save as S  # noqa: E402
 ZIPS = Zips(GAME)
 CLASSES = ('Vagabond', 'Warrior', 'Hero', 'Bandit', 'Astrologer', 'Prophet', 'Confessor', 'Samurai', 'Prisoner', 'Wretched')
 
-with open(os.path.join(HERE, 'goods.json'), encoding='utf-8') as _f:
-    # {category: {'max': most a character may hold of each, 'items': {name: ID}}}
+with open(os.path.join(HERE, 'items.json'), encoding='utf-8') as _f:
+    # {category: {'tab', 'items': {name: [full ID, most a character may hold, highest upgrade if any]}}}
     CATEGORIES = json.load(_f)
-GOODS = {i: {'id': i, 'name': n, 'cat': c, 'max': v['max']} for c, v in CATEGORIES.items() for n, i in v['items'].items()}
+ITEMS = {row[0]: {'id': row[0], 'name': n, 'cat': c, 'max': row[1], 'up': row[2] if len(row) > 2 else 0}
+         for c, v in CATEGORIES.items() for n, row in v['items'].items()}
+with open(os.path.join(HERE, 'world.json'), encoding='utf-8') as _f:
+    WORLD = json.load(_f)                       # event flags of the map and the sites of grace
+BLOCKS = {int(k): v for k, v in WORLD['blocks'].items()}
+
+
+def _held(b, c):
+    """{ID in items.json: how many the character holds}, whatever their upgrade or affinity."""
+    out = {}
+    for item, n in S.held(b, c).items():
+        if item not in ITEMS and item >> 28 == S.WEAPON:
+            item -= item % 10000
+        elif item not in ITEMS and item >= S.GOOD << 28 | 200_000 and item - item % 100 + 24 in ITEMS:   # spirit ash + upgrade
+            item = item - item % 100 + 24
+        if item in ITEMS:
+            out[item] = out.get(item, 0) + n
+    return out
 
 
 def _saves(q):
@@ -42,19 +59,45 @@ def _character(b, slot):
 def _save(q):
     b = er_edit.read(ZIPS.path(q.get('zip', '')))
     c = _character(b, int(q.get('save', '')))
+    world, flask, limits = None, None, {}
     try:
-        held = {h & 0x0FFFFFFF: n for _, h, n, _ in S.bag(b, c) if h & 0xF0000000 == S.GOODS}
-        items_ok = True
+        held, items_ok = _held(b, c), True
+        flask, limits = S.flasks(b, c), _limits(b, c)
+        on = S.flags_on(b, c, [f for v in WORLD['map'].values() for f in v]
+                        + [f for g in WORLD['graces'].values() for f in g['flags']], BLOCKS)
+        world = {'map': {k: on.issuperset(v) for k, v in WORLD['map'].items()},
+                 'graces': [{'name': n, 'shadow': g['shadow'], 'total': len(g['flags']), 'on': len(on.intersection(g['flags']))}
+                            for n, g in WORLD['graces'].items()]}
     except S.FormatError:
         held, items_ok = {}, False
     return {
         'problems': list(c.problems), 'runes': c.runes, 'runesMax': S.MAX_RUNES, 'level': c.level,
         'attributes': [{'name': n, 'label': n.capitalize(), 'level': v, 'safe': n in S.SAFE_ATTRIBUTES}
                        for n, v in c.attributes.items()],
-        'itemsOk': items_ok,
-        'categories': list(CATEGORIES),
-        'goods': [{**g, 'held': held.get(g['id'], 0)} for g in GOODS.values()],
+        'itemsOk': items_ok, 'world': world,
+        'flask': flask and {'charges': flask[0], 'level': flask[1]},
+        'categories': [{'name': c, 'tab': v['tab']} for c, v in CATEGORIES.items()],
+        'items': [{**i, 'held': held.get(i['id'], 0), 'max': limits.get(i['id'], i['max'])} for i in ITEMS.values()],
     }
+
+
+def _limits(b, c):
+    """{ID: most that is any use}: only the seeds and tears the flasks still need."""
+    return dict(zip((S.GOOD << 28 | 10010, S.GOOD << 28 | 10020), S.flask_upgrades(b, c)))
+
+
+def _add_items(b, slot, wanted, log):
+    c = _character(b, slot)
+    held, limits, rows = _held(b, c), _limits(b, c), []
+    for w in wanted:
+        i, n = ITEMS.get(int(w['id'])), int(w['amount'])
+        if not i or not 0 < n <= limits.get(i['id'], i['max']) - held.get(i['id'], 0):
+            raise ValueError('unknown item or too many of it')
+        up = i['up'] if w.get('upgraded') else 0
+        # goods and ammunition go on top of what is held, so their limit is the full one
+        rows.append((i['id'] + up, n, i['max']))
+        log.append('%s%s ×%d' % (i['name'], ' +%d' % up if up else '', n))
+    return S.with_items(b, slot, rows)
 
 
 def export(body):
@@ -69,12 +112,19 @@ def export(body):
         if ch.get('runes') is not None:
             b = S.with_runes(b, slot, int(ch['runes']))
             log.append('Runes: %d → %d' % (c.runes, int(ch['runes'])))
-        for i in ch.get('goods') or []:
-            g, n = GOODS.get(int(i['id'])), int(i['amount'])
-            if not g:
-                raise ValueError('unknown item')
-            b = S.with_goods(b, slot, g['id'], n, g['max'])
-            log.append('%s ×%d' % (g['name'], n))
+        flags = []
+        for m in ch.get('map') or []:
+            flags += WORLD['map'][m]
+            log.append('Map: %s' % {'base': 'Lands Between', 'shadow': 'Land of Shadow'}[m])
+        for region in ch.get('graces') or []:
+            flags += WORLD['graces'][region]['flags']
+            log.append('Sites of grace: %s' % region)
+        if flags:
+            b = S.with_flags(b, slot, flags, BLOCKS)
+        if 'shadow' in (ch.get('map') or []):
+            b = S.with_shadow_view(b, slot)
+        if ch.get('items'):
+            b = _add_items(b, slot, ch['items'], log)
         if not log:
             raise ValueError('no changes')
         after = _character(b, slot)

@@ -7,19 +7,26 @@ const ICONS = {
   runes: '<circle cx="12" cy="9" r="5.5"/><path d="M12 14.5V21M8.5 18h7M12 6.5v5M9.8 9h4.4"/>',
   attrs: '<path d="M4 20 20 4M14 4h6v6M7 13l4 4M5 15l4 4"/>',
   items: '<path d="M12 3 5 9l3 11h8l3-11zM5 9h14M12 3l-2.5 6L12 20l2.5-11z"/>',
+  flasks: '<path d="M10 3h4M10.5 3v5L7 13a5 5 0 0 0 4 8h2a5 5 0 0 0 4-8l-3.5-5V3M7 14.5h10"/>',
+  gear: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M12 7v9M9 10h6"/>',
+  world: '<path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5zM9 4v13M15 6.5v13"/>',
 };
 const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
 
 const state = {
   zips: [], zip: null, saves: [], save: null, model: null,
   view: 'connect', tab: 'runes', result: null, busy: false, flow: null, showLog: false, openedTask: null,
-  changes: null, find: { q: '', cat: '' },
+  changes: null, find: { flasks: { q: '', cat: '' }, items: { q: '', cat: '' }, gear: { q: '', cat: 'Weapons' } },
 };
 resetChanges();
 
-/* ---------- changes: goods is {ID: how many to add} */
-function resetChanges() { state.changes = { runes: null, attributes: {}, goods: {} }; }
-const good = id => state.model.goods.find(g => g.id === +id);
+/* ---------- changes: items is {ID: how many to add}; map and graces list what to unlock */
+function resetChanges() { state.changes = { runes: null, attributes: {}, items: {}, upgraded: false, map: [], graces: [] }; }
+const item = id => state.model.items.find(i => i.id === +id);
+const tabOf = i => state.model.categories.find(c => c.name === i.cat).tab;
+const added = tab => state.model.items.filter(i => state.changes.items[i.id] && tabOf(i) === tab);
+const MAPS = { base: 'Lands Between', shadow: 'Land of Shadow' };
+const MANY = 12, SHOWN = 150;
 const newLevel = m => m.level + m.attributes.reduce((n, a) => n + (state.changes.attributes[a.name] ?? a.level) - a.level, 0);
 
 function changeList() {
@@ -27,16 +34,24 @@ function changeList() {
   if (!m) return out;
   if (c.runes !== null) out.push(T('Runes: {0} → {1}', fmtN(m.runes), fmtN(c.runes)));
   for (const a of m.attributes) if (c.attributes[a.name] !== undefined) out.push(T('{0}: level {1} → {2}', T(a.label), a.level, c.attributes[a.name]));
-  for (const [id, n] of Object.entries(c.goods)) out.push(T('Add {0}', `${I18N.item(good(id).name)} ×${n}`));
+  for (const { name } of m.categories) {
+    const items = m.items.filter(i => i.cat === name && c.items[i.id]);
+    if (items.length > MANY) out.push(T('Add {0}', `${T(name)}: ${T('{0} different items', items.length)}`));
+    else for (const i of items) out.push(T('Add {0}', `${I18N.item(i.name)}${i.up && c.upgraded ? ` +${i.up}` : ''} ×${c.items[i.id]}`));
+  }
+  for (const k of c.map) out.push(T('Unlock the map: {0}', T(MAPS[k])));
+  if (c.graces.length > MANY) out.push(T('Unlock the sites of grace of {0} regions', c.graces.length));
+  else for (const g of c.graces) out.push(T('Unlock the sites of grace: {0}', T(g)));
   return out;
 }
 function tabCount(tab) {
   const c = state.changes;
-  return { runes: c.runes !== null ? 1 : 0, attrs: Object.keys(c.attributes).length, items: Object.keys(c.goods).length }[tab];
+  return { runes: c.runes !== null ? 1 : 0, attrs: Object.keys(c.attributes).length, items: added('items').length, flasks: added('flasks').length, gear: added('gear').length, world: c.map.length + c.graces.length }[tab];
 }
 function payload() {
   const c = state.changes;
-  return { runes: c.runes, attributes: { ...c.attributes }, goods: Object.entries(c.goods).map(([id, amount]) => ({ id: +id, amount })) };
+  return { runes: c.runes, attributes: { ...c.attributes }, map: c.map, graces: c.graces,
+    items: Object.entries(c.items).map(([id, amount]) => ({ id: +id, amount, upgraded: c.upgraded })) };
 }
 function setRunes(v) {
   const m = state.model, n = Math.max(0, Math.min(m.runesMax, Math.round(v)));
@@ -46,10 +61,11 @@ function setAttr(name, v) {
   const a = state.model.attributes.find(x => x.name === name), n = Math.max(a.level, Math.min(MAX_ATTR, v));
   if (n === a.level) delete state.changes.attributes[name]; else state.changes.attributes[name] = n;
 }
-function setGood(id, n) {
-  const g = good(id), v = Math.max(0, Math.min(g.max - g.held, Math.round(n) || 0));
-  if (v) state.changes.goods[id] = v; else delete state.changes.goods[id];
+function setItem(id, n) {
+  const i = item(id), v = Math.max(0, Math.min(i.max - i.held, Math.round(n) || 0));
+  if (v) state.changes.items[id] = v; else delete state.changes.items[id];
 }
+const flip = (list, k) => (list.includes(k) ? list.filter(x => x !== k) : [...list, k]);
 
 /* ---------- views */
 const played = h => (h < 1 ? T('{0} min', Math.round(h * 60)) : T('{0} h', fmtN(h, 1)));
@@ -72,7 +88,10 @@ function viewSaves() {
     : `<h2 class="section-title">${esc(T('What do you want to change?'))}</h2><div class="tasks">
       ${task('runes', T('Runes'), T('The runes you carry.'), T('Now {0}', `<span class="money">${fmtN(m.runes)}</span>`))}
       ${task('attrs', T('Attributes'), T('Strength, dexterity, intelligence, faith and arcane. The level goes up with them.'), T('Level {0}', m.level))}
-      ${task('items', T('Items'), T('Smithing stones, gloveworts, crafting materials and consumables.'), T('{0} to choose from', m.goods.length))}
+      ${task('items', T('Items'), T('Smithing stones, gloveworts, crafting materials, consumables and arrows.'), T('{0} to choose from', m.items.filter(i => tabOf(i) === 'items').length))}
+      ${task('flasks', T('Flasks and slots'), T('Flasks to 14 charges and +12, slots for spells and talismans, and the blessings of the expansion.'), m.flask ? T('Now {0} charges, +{1}', m.flask.charges, m.flask.level) : '')}
+      ${task('gear', T('Equipment'), T('Weapons, armour, talismans, ashes of war, spells and spirit ashes.'), T('{0} to choose from', m.items.filter(i => tabOf(i) === 'gear').length))}
+      ${task('world', T('Map and graces'), T('The whole map and the sites of grace to travel to.'), m.world ? T('{0} of {1} sites of grace', m.world.graces.reduce((n, g) => n + g.on, 0), m.world.graces.reduce((n, g) => n + g.total, 0)) : '')}
     </div>
     <div class="note"><strong>${esc(T('Play offline'))}</strong><p>${esc(T('Going online with an edited save can get your account banned. In the game: System › Network › Launch Setting › Play Offline.'))}</p></div>`;
   return `
@@ -83,7 +102,7 @@ function viewSaves() {
     <div class="strip" role="group" aria-label="${esc(T('Characters'))}">${state.saves.map(characterCard).join('')}</div>${tasks}`;
 }
 
-const TABS = [['runes', 'Runes'], ['attrs', 'Attributes'], ['items', 'Items']];
+const TABS = [['runes', 'Runes'], ['attrs', 'Attributes'], ['flasks', 'Flasks and slots'], ['items', 'Items'], ['gear', 'Equipment'], ['world', 'Map and graces']];
 const tested = () => `<span class="sign ok">${esc(T('Tested on PS5'))}</span>`;
 
 function viewEditor() {
@@ -97,7 +116,7 @@ function viewEditor() {
     <div class="crumbs"><button class="btn small ghost back" data-act="tasks">‹ ${esc(T('All tasks'))}</button>
       <strong data-no-i18n>${esc(cur.name)}</strong><span>${esc(T('Level {0}', newLevel(state.model)))}</span></div>
     <div class="tabs" role="tablist">${tabs}</div>
-    ${{ runes: panelRunes, attrs: panelAttrs, items: panelItems }[state.tab]()}`;
+    ${{ runes: panelRunes, attrs: panelAttrs, flasks: () => panelItems('flasks'), items: () => panelItems('items'), gear: () => panelItems('gear'), world: panelWorld }[state.tab]()}`;
 }
 
 function panelRunes() {
@@ -113,6 +132,7 @@ function panelRunes() {
           <label class="label" for="r-in" style="width:100%">${esc(T('Runes'))}</label>
           <input class="input" id="r-in" inputmode="numeric" value="${esc(fmtN(v))}" autocomplete="off">
           ${[10000, 100000, 1000000].map(n => `<button class="btn small" data-runes="${n}">+${fmtN(n)}</button>`).join('')}
+          <button class="btn small" data-act="max-runes">${esc(T('Maximum'))}</button>
         </div>
         ${changed ? `<p class="was">${esc(T('Changed. Save your changes to keep it.'))}</p>` : ''}
       </div>
@@ -145,28 +165,61 @@ function panelAttrs() {
 
 const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-function panelItems() {
-  const m = state.model, f = state.find, q = fold(f.q.trim());
-  const head = `<div class="panel-head"><h2>${esc(T('Items'))}</h2><span class="sign warn">${esc(T('Tested on PS5 with Smithing Stone [1]'))}</span></div>`;
-  if (!m.itemsOk) return `${head}<p class="panel-intro">${esc(T('Savesmith can’t add items to this character: its inventory isn’t laid out as expected.'))}</p>`;
-  const hits = m.goods.filter(g => (!f.cat || g.cat === f.cat) && (!q || fold(g.name).includes(q) || fold(I18N.item(g.name)).includes(q)));
-  const added = Object.keys(state.changes.goods).length;
-  const line = g => {
-    const n = state.changes.goods[g.id] || 0, room = g.max - g.held, name = I18N.item(g.name);
-    return `<div class="item${n ? ' added' : ''}"><span>${esc(name)}<br><small>${esc(g.held ? T('You carry {0} of {1}', g.held, g.max) : T('Up to {0}', g.max))}</small></span><span></span>
+// what the list of a tab shows: everything that matches the search and the category
+function hits(tab) {
+  const f = state.find[tab], q = fold(f.q.trim());
+  return state.model.items.filter(i => tabOf(i) === tab && (!f.cat || i.cat === f.cat) && (!q || fold(i.name).includes(q) || fold(I18N.item(i.name)).includes(q)));
+}
+const untested = () => `<span class="sign warn">${esc(T('Not tested on PS5 yet'))}</span>`;
+const wrongLayout = () => `<p class="panel-intro">${esc(T('Savesmith can’t change this in this character: its data isn’t laid out as expected.'))}</p>`;
+
+function panelItems(tab) {
+  const m = state.model, f = state.find[tab], gear = tab === 'gear', flasks = tab === 'flasks', c = state.changes;
+  const head = `<div class="panel-head"><h2>${esc(T(gear ? 'Equipment' : flasks ? 'Flasks and slots' : 'Items'))}</h2><span class="sign ok">${esc(gear ? T('Tested on PS5: weapons, armour, talismans and sorceries') : T('Tested on PS5'))}</span></div>`;
+  if (!m.itemsOk) return head + wrongLayout();
+  const found = hits(tab), room = found.filter(i => i.held < i.max && !(gear && i.held));
+  const line = i => {
+    const n = c.items[i.id] || 0, left = i.max - i.held, name = I18N.item(i.name) + (i.up && c.upgraded ? ` +${i.up}` : '');
+    return `<div class="item${n ? ' added' : ''}"><span>${esc(name)}<br><small>${esc(flasks && i.held >= i.max ? T('You need no more') : i.held ? T('You carry {0} of {1}', fmtN(i.held), fmtN(i.max)) : T('Up to {0}', fmtN(i.max)))}</small></span><span></span>
       <span class="stepper" role="group" aria-label="${esc(T('How many {0} to add', name))}">
-        <button data-good="${g.id}:-1" aria-label="${esc(T('Fewer'))}"${n ? '' : ' disabled'}>−</button>
-        <input class="input qty" id="good-${g.id}" data-goodin="${g.id}" inputmode="numeric" value="${n}" aria-label="${esc(T('How many {0} to add', name))}" autocomplete="off"${room > 0 ? '' : ' disabled'}>
-        <button data-good="${g.id}:1" aria-label="${esc(T('More'))}"${n < room ? '' : ' disabled'}>+</button></span></div>`;
+        <button data-item="${i.id}:-1" aria-label="${esc(T('Fewer'))}"${n ? '' : ' disabled'}>−</button>
+        <input class="input qty" id="item-${i.id}" data-itemin="${i.id}" inputmode="numeric" value="${n}" aria-label="${esc(T('How many {0} to add', name))}" autocomplete="off"${left > 0 ? '' : ' disabled'}>
+        <button data-item="${i.id}:1" aria-label="${esc(T('More'))}"${n < left ? '' : ' disabled'}>+</button></span></div>`;
   };
   return `${head}
-    <p class="panel-intro">${esc(T('Choose how many to add. The limits here are Savesmith’s own, on the safe side; the game may let you carry more.'))}</p>
-    <div class="search">
-      <input class="input" id="good-q" type="search" value="${esc(f.q)}" placeholder="${esc(T('Search an item'))}" aria-label="${esc(T('Search an item'))}" autocomplete="off">
-      <select class="input" id="good-c" aria-label="${esc(T('Category'))}"><option value="">${esc(T('Every category'))}</option>${m.categories.map(c => `<option value="${esc(c)}"${c === f.cat ? ' selected' : ''}>${esc(T(c))}</option>`).join('')}</select>
-      ${added ? `<button class="btn ghost" data-act="reset-goods">${esc(T('Undo'))}</button>` : ''}
+    <p class="panel-intro">${esc(flasks ? T('Seeds and tears are spent in the game: rest at a site of grace and choose Flasks. Memory stones (one more spell slot each) and talisman pouches work just by having them.') : gear ? T('Choose what to add. It goes to your inventory, ready to equip.') : T('Choose how many to add. The limits are the game’s own, except throwables, which stop at 10.'))}</p>
+    ${flasks ? '' : `<div class="search">
+      <input class="input" id="find-q" type="search" value="${esc(f.q)}" placeholder="${esc(T('Search an item'))}" aria-label="${esc(T('Search an item'))}" autocomplete="off">
+      <select class="input" id="find-c" aria-label="${esc(T('Category'))}"><option value="">${esc(T('Every category'))}</option>${m.categories.filter(x => x.tab === tab).map(x => `<option value="${esc(x.name)}"${x.name === f.cat ? ' selected' : ''}>${esc(T(x.name))}</option>`).join('')}</select>
+    </div>`}
+    <div class="levels-actions">
+      <button class="btn" data-act="all"${room.length ? '' : ' disabled'}>${esc(gear ? T('One of each ({0})', room.length) : T('All to the maximum ({0})', room.length))}</button>
+      ${gear ? `<button class="btn ghost" data-act="upgraded" aria-pressed="${c.upgraded}">${esc(c.upgraded ? T('Weapons and spirits: fully upgraded') : T('Weapons and spirits: not upgraded'))}</button>` : ''}
+      ${added(tab).length ? `<button class="btn ghost" data-act="reset-items">${esc(T('Undo'))}</button>` : ''}
     </div>
-    ${hits.length ? `<div class="list" id="goods">${hits.map(line).join('')}</div>` : `<div class="empty">${esc(T('No item matches. Try another name or category.'))}</div>`}`;
+    ${found.length ? `<div class="list" id="items">${found.slice(0, SHOWN).map(line).join('')}</div>` : `<div class="empty">${esc(T('No item matches. Try another name or category.'))}</div>`}
+    ${flasks ? `<div class="note"><strong>${esc(T('About the blessings'))}</strong><p>${esc(T('Scadutree Fragments and Revered Spirit Ashes need Shadow of the Erdtree and are spent at a site of grace in the Land of Shadow. Savesmith doesn’t know how many you have already spent: any left over do nothing.'))}</p></div>` : ''}
+    ${found.length > SHOWN ? `<p class="label">${esc(T('Showing {0} of {1}. Search or choose a category to see the rest.', SHOWN, found.length))}</p>` : ''}`;
+}
+
+function panelWorld() {
+  const m = state.model, w = m.world, c = state.changes;
+  const head = `<div class="panel-head"><h2>${esc(T('Map and graces'))}</h2>${untested()}</div>`;
+  if (!w) return head + wrongLayout();
+  const row = (attr, name, note, done, on) => `<div class="row${on ? ' changed' : ''}" style="grid-template-columns:1fr auto"><span class="name">${esc(name)}<small>${esc(note)}</small></span>
+    ${done ? `<span class="label">${esc(T('Unlocked'))}</span>` : `<button class="btn small${on ? '' : ' ghost'}" ${attr} aria-pressed="${on}">${esc(on ? T('Will be unlocked') : T('Unlock'))}</button>`}</div>`;
+  const maps = ['base', 'shadow'].map(k => row(`data-map="${k}"`, T(MAPS[k]), k === 'base' ? T('Surface and underground') : T('Shadow of the Erdtree'), w.map[k], c.map.includes(k))).join('');
+  const graces = shadow => w.graces.filter(g => g.shadow === shadow).map(g => row(`data-grace="${esc(g.name)}"`, T(g.name), T('{0} of {1} sites of grace', g.on, g.total), g.on === g.total, c.graces.includes(g.name))).join('');
+  const group = shadow => `<h3 class="group-title">${esc(T('Sites of grace: {0}', T(MAPS[shadow ? 'shadow' : 'base'])))}</h3>
+    ${shadow ? `<p class="label">${esc(T('Only if you own Shadow of the Erdtree: without it, travelling there can leave the game loading forever.'))}</p>` : ''}
+    <div class="levels-actions"><button class="btn" data-graces="${shadow}">${esc(T('Every region'))}</button></div>
+    <div class="rows">${graces(shadow)}</div>`;
+  return `${head}
+    <p class="panel-intro">${esc(T('Unlocking is one-way: Savesmith can’t lock them again. Keep your downloaded copy to go back.'))}</p>
+    ${c.map.length + c.graces.length ? `<div class="levels-actions"><button class="btn ghost" data-act="reset-world">${esc(T('Undo'))}</button></div>` : ''}
+    <h3 class="group-title">${esc(T('Map'))}</h3><div class="rows">${maps}</div>
+    <div class="note"><strong>${esc(T('Left out so the story isn’t broken'))}</strong><p>${esc(T('Gatefront, where Melina gives you Torrent; the Roundtable Hold; the graces of bosses, and the Ashen Capital. You get them by playing.'))}</p></div>
+    ${group(false)}${group(true)}`;
 }
 
 const saveLabel = s => T('{0}, level {1}', s.name, s.level);
@@ -175,17 +228,17 @@ function langChanged() {}
 
 /* ---------- events */
 // the list keeps its place when the page is drawn again
-function redraw() { const y = $('#goods')?.scrollTop; draw(); if (y && $('#goods')) $('#goods').scrollTop = y; }
+function redraw() { const y = $('#items')?.scrollTop; draw(); if (y && $('#items')) $('#items').scrollTop = y; }
 
 document.addEventListener('input', e => {
-  if (e.target.id === 'good-q') { state.find.q = e.target.value; draw(); }
+  if (e.target.id === 'find-q') { state.find[state.tab].q = e.target.value; draw(); }
 });
 document.addEventListener('change', e => {
   const t = e.target, v = parseNumber(t.value), n = Number.isFinite(v) ? v : 0;
   if (t.id === 'r-in') { if (Number.isFinite(v)) setRunes(v); draw(); }
-  else if (t.id === 'good-c') { state.find.cat = t.value; draw(); }
+  else if (t.id === 'find-c') { state.find[state.tab].cat = t.value; draw(); }
   else if (t.dataset.attrin) { setAttr(t.dataset.attrin, Math.round(n)); draw(); }
-  else if (t.dataset.goodin) { setGood(t.dataset.goodin, n); redraw(); }
+  else if (t.dataset.itemin) { setItem(t.dataset.itemin, n); redraw(); }
 });
 document.addEventListener('click', e => {
   const t = e.target.closest('button');
@@ -193,9 +246,24 @@ document.addEventListener('click', e => {
   const d = t.dataset, c = state.changes;
   if (d.runes) { setRunes((c.runes ?? state.model.runes) + +d.runes); return draw(); }
   if (d.attr) { const [name, step] = d.attr.split(':'), a = state.model.attributes.find(x => x.name === name); setAttr(name, (c.attributes[name] ?? a.level) + +step); return draw(); }
-  if (d.good) { const [id, step] = d.good.split(':'); setGood(id, (c.goods[id] || 0) + +step); return redraw(); }
+  if (d.item) { const [id, step] = d.item.split(':'); setItem(id, (c.items[id] || 0) + +step); return redraw(); }
+  if (d.map) { c.map = flip(c.map, d.map); return draw(); }
+  if (d.grace) { c.graces = flip(c.graces, d.grace); return draw(); }
+  if (d.graces) {
+    const some = state.model.world.graces.filter(g => String(g.shadow) === d.graces && g.on < g.total).map(g => g.name);
+    c.graces = [...new Set([...c.graces, ...some])];
+    return draw();
+  }
+  if (d.act === 'max-runes') { setRunes(state.model.runesMax); return draw(); }
+  if (d.act === 'upgraded') { c.upgraded = !c.upgraded; return redraw(); }
+  if (d.act === 'all') {
+    const gear = state.tab === 'gear';
+    for (const i of hits(state.tab)) if (!gear) setItem(i.id, i.max); else if (!i.held && !c.items[i.id]) setItem(i.id, 1);
+    return redraw();
+  }
+  if (d.act === 'reset-world') { c.map = []; c.graces = []; return draw(); }
   if (d.act === 'reset-attrs') { c.attributes = {}; return draw(); }
-  if (d.act === 'reset-goods') { c.goods = {}; return draw(); }
+  if (d.act === 'reset-items') { for (const i of added(state.tab)) delete c.items[i.id]; return draw(); }
 });
 
 start();

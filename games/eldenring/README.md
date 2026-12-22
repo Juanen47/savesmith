@@ -13,7 +13,14 @@ account banned.
 | Raise strength, with its level | Yes |
 | Raise dexterity, intelligence, faith or arcane, with their level | Not yet (same code) |
 | Add a material or consumable you don't have | Yes |
+| Consumables, throwables and greases at the game's own limit | Yes |
 | Add more of one you already have | Not yet |
+| Add upgraded weapons, armour, talismans and sorceries | Yes |
+| Add shields, ashes of war, incantations, spirit ashes and arrows | Not yet (same code) |
+| Get the Golden Seeds and Sacred Tears the flasks still need (14 charges, +12), and the expansion's blessings | Yes |
+| Open spell slots (memory stones, up to 10) and talisman slots (pouches, up to 4) | Yes |
+| Unlock the map, Lands Between and Land of Shadow | Not yet |
+| Unlock 362 sites of grace, by region | Not yet |
 
 Tested on 22 Dec 2026 with one level 9 character, save version 262.
 
@@ -34,12 +41,20 @@ One file, `memory.dat` (28,967,040 bytes), in `sdimg_sce_sdmemory`, and the PS5'
 
 - A held item's order field is `order * 2`, plus 1 in most rows (probably "new"). The last counter is the next order.
 - The other counter is 384 plus the position of the last common row in use.
+- The item records before the character have different sizes, so a new weapon (+13 bytes) or armour (+8) moves the rest of
+  the data. The slot has some 430 KB of leftovers at the end to grow into. `layout` walks every section up to the end
+  and checks it; an unexpected version is refused.
+- The game lists every item ID ever acquired, goods included; new ones are added in order.
+- The map and the graces are event flags. Left out on purpose: Gatefront (Melina gives you Torrent there), the
+  Roundtable Hold, boss graces and the Ashen Capital.
 - Level = sum of the eight attributes - 79. Level and total runes are also in the menu's list of characters.
 
-Item names and IDs are in `tools/goods.json`, with limits (99 or 10) set by Savesmith, not read from the game.
+Item names, IDs and held limits are in `tools/items.json`. The limits are the game's, except throwables (10, Savesmith's
+own) and equipment (two of each weapon, one of the rest). Event flags are in `tools/world.json`.
 
 ## Sources
 
 [ER-Save-Editor](https://github.com/ClayAmore/ER-Save-Editor) by ClayAmore (Apache-2.0) and the notes of
 [PS5SaveGame-Toolkit](https://github.com/JKamsker/PS5SaveGame-Toolkit) by JKamsker (GPL-3.0), as references for the
-layout. Item IDs and English names come from ER-Save-Editor, which took them from [The Grand Archives' table](https://github.com/The-Grand-Archives/Elden-Ring-CT-TGA). The code here is Savesmith's own. Not affiliated with FromSoftware or Bandai Namco.
+layout. Item IDs and English names come from ER-Save-Editor, which took them from [The Grand Archives' table](https://github.com/The-Grand-Archives/Elden-Ring-CT-TGA). Equipment, limits, event flags and the way the game writes item records come from
+[EldenRing-SaveForge](https://github.com/oisis/EldenRing-SaveForge) by oisis (GPL-3.0). The code here is Savesmith's own. Not affiliated with FromSoftware or Bandai Namco.

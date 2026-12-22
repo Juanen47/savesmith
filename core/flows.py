@@ -30,6 +30,11 @@ def meta_file(lib):
     lib = Path(lib)
     return lib / META if (lib / META).exists() or not (lib / 'forja.json').exists() else lib / 'forja.json'
 
+def _images(lib, meta):
+    """The folder of a download's images, from where the download is now: its stored path is wrong once it has moved."""
+    return L.images_dir(lib, meta['owner'], meta['title'])
+
+
 class Busy(Exception):
     pass
 
@@ -461,7 +466,7 @@ class Flows:
 
         def run(t):
             meta = json.loads(meta_file(lib).read_text('utf-8'))
-            return self._decrypt(t, lib, Path(meta['images']))
+            return self._decrypt(t, lib, _images(lib, meta))
         return self._start('decrypt', run)
 
     def _decrypt(self, t, lib, imgs):
@@ -492,7 +497,7 @@ class Flows:
                 images = C.encrypt_images(self.client, self.game, str(edited_zip), str(work),
                                           self._garlic_progress(t, 'the save'))
                 done.write_text(json.dumps(stamp), 'utf-8')
-            C.install_images(images, meta['images'], str(lib / 'original'))
+            C.install_images(images, str(_images(lib, meta)), str(lib / 'original'))
             self._check_originals(lib, images)
             # only now, with the save encrypted and the PS5's own copy safe here, may the player delete it on the PS5
             self.chosen = None

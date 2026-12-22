@@ -124,6 +124,8 @@ function draw() {
   const caret = document.activeElement?.selectionStart;
   render(views[state.view]());
   if (focusId && $('#' + focusId)) { const el = $('#' + focusId); el.focus(); try { el.setSelectionRange(caret, caret); } catch { /* not a text input */ } }
+  const tab = $('.tab[aria-selected="true"]');             // in a narrow window the tabs scroll sideways
+  if (tab) tab.parentElement.scrollLeft = tab.offsetLeft - tab.parentElement.offsetLeft - 40;
   const n = changeList().length, bar = $('#bar');
   bar.hidden = !n || ['done', 'zips', 'connect'].includes(state.view);
   $('#bar-count').textContent = n === 1 ? T('1 change not saved') : T('{0} changes not saved', n);

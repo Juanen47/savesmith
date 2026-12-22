@@ -10,6 +10,7 @@ import er_save as S
 
 def made_up(slot=3, version=150, name='Prueba', level=12, runes=1147, total=4427, ms=4597996,
             attrs=(13, 13, 11, 11, 16, 10, 8, 9), menu=0x1000):
+    """One character with a weapon, a helmet and an ash of war, laid out like a real save."""
     b = bytearray(S.MENU_BLOCK + S.MENU_SIZE + 0x300000)
     struct.pack_into('<I', b, 0, S.MAGIC)
     struct.pack_into('<I', b, 8, S.SENTINEL)
@@ -18,9 +19,32 @@ def made_up(slot=3, version=150, name='Prueba', level=12, runes=1147, total=4427
     struct.pack_into('<Q', b, at + 8, ms)
     p = at + S.ITEMS_AT
     count = S.ITEMS_OLD if version <= 81 else S.ITEMS
-    for item, size in [(0x006CF2A0, 21), (0x10000064, 16), (0x80000001, 8)] + [(0, 8)] * (count - 3):
-        struct.pack_into('<I', b, p + 4, item)
+    # the ash of war (index 2) goes first, then indexes 0, 1, 3...
+    for handle, item, size in [(0xC0800002, 0x80000001, 8), (0x80800000, 0x006CF2A0, 21), (0x90800001, 0x10000064, 16)] \
+            + [(0, 0xFFFFFFFF, 8)] * (count - 3):
+        struct.pack_into('<2I', b, p, handle, item)
         p += size
+    q = p + S.P_BAG + 0x9010 + 0x74 + 0x8C + 0x18
+    struct.pack_into('<I', b, q, 2)                         # projectiles
+    q += 4 + 2 * 8 + 0x9C + 0x0C
+    b[q + 4:q + 8] = b'FACE'
+    q += 0x12F + 0x6010 + 0x100
+    struct.pack_into('<I', b, q, 3)                         # regions
+    q += 4 + 3 * 4
+    struct.pack_into('<I', b, q + 0x79, 0x1000)
+    q += 0x10B1
+    ids = (0x006CF2A0, 0x10000064, 0x40000073, 0x400003E9, 0x80000001)
+    struct.pack_into('<2I', b, q, len(ids), 0)
+    for i, item in enumerate(ids):
+        struct.pack_into('<2I', b, q + 8 + 8 * i, item, 1)
+    q += S.ACQUIRED_SIZE + 0x40B + 0x1A + S.FLAGS_SIZE + 1
+    for size in (4, 224, 312, 312, 4):
+        struct.pack_into('<I', b, q, size)
+        q += 4 + size
+    q += 61 + 15 + 0x20004 + 24
+    struct.pack_into('<2I', b, q, version, version)
+    q += 0x10 + 8 + 0x20 + 50 + 0x80
+    b[q:at + S.SLOT_SIZE] = b'\xEE' * (at + S.SLOT_SIZE - q)    # leftovers after the data, as in a real slot
     struct.pack_into('<8I', b, p + S.P_ATTRS, *attrs)
     struct.pack_into('<3I', b, p + S.P_LEVEL, level, runes, total)
     struct.pack_into('<I', b, p + S.P_BAG, 2)
@@ -100,6 +124,86 @@ class Reader(unittest.TestCase):
         self.assertEqual(S.bag(again, c)[:2], S.bag(b, c))
         with self.assertRaises(ValueError):
             S.with_goods(new, 3, 10100, 90)
+
+    def test_goods_are_registered(self):
+        new = S.with_goods(bytes(made_up()[0]), 3, 10100, 10)
+        c, = S.characters(new)
+        at = S.layout(new, c).acquired
+        n = S._u32(new, at)
+        ids = struct.unpack_from('<%dI' % (2 * n), new, at + 8)
+        self.assertEqual(ids[::2], (0x006CF2A0, 0x10000064, 0x40000073, 0x400003E9, 0x40002774, 0x80000001))
+        self.assertEqual(set(ids[1::2]), {1})
+
+    def test_equipment(self):
+        for version in (81, 150):
+            b = bytes(made_up(version=version)[0])
+            c, = S.characters(b)
+            new = S.with_items(b, 3, [(9000025, 2, 9), (0x100249F0, 1, 1), (0x200003E8, 1, 1), (50000000, 60, 99),
+                                      (0x80002710, 1, 1)])
+            d, = S.characters(new)
+            moved = d.offset - c.offset
+            self.assertEqual((moved, d.problems, len(new)), (3 * 13 + 8, (), len(b)))
+            self.assertEqual({k: v for k, v in S.held(new, d).items() if k not in S.held(b, c)},
+                             {9000025: 2, 0x100249F0: 1, 0x200003E8: 1, 50000000: 60, 0x80002710: 1})
+            # the rest is the same, moved: from the face to the acquired list, and from there to the end
+            was, now = S.layout(b, c), S.layout(new, d)
+            self.assertEqual(now.end - was.end, moved)
+            self.assertEqual(new[d.offset:d.offset + S.P_BAG], b[c.offset:c.offset + S.P_BAG])
+            self.assertEqual(new[now.acquired - 0x7000:now.acquired], b[was.acquired - 0x7000:was.acquired])
+            self.assertEqual(new[now.flags:now.end], b[was.flags:was.end])
+            slot_end = S.HEADER + 4 * S.SLOT_SIZE
+            self.assertEqual(new[now.end:], b[now.end:])
+            self.assertEqual(set(new[now.end:slot_end]), {0xEE})
+            self.assertEqual(new[:S.HEADER + 3 * S.SLOT_SIZE + 0x20], b[:S.HEADER + 3 * S.SLOT_SIZE + 0x20])
+            again = S.with_items(new, 3, [(50000000, 39, 99)])      # same record, same row
+            self.assertEqual((S.characters(again)[0].offset, S.held(again, d)[50000000]), (d.offset, 99))
+            with self.assertRaises(ValueError):
+                S.with_items(new, 3, [(0x200003E8, 1, 1)])          # a second copy of a talisman
+
+    def test_flasks(self):
+        b, p, _ = made_up()
+        c = S.characters(b)[0]
+        self.assertIsNone(S.flasks(b, c))
+        self.assertEqual(S.flask_upgrades(b, c), (30, 12))
+        b[p + S.P_FLASKS:p + S.P_FLASKS + 2] = bytes((5, 2))
+        for crimson, cerulean, level in ((1007, 1057, 3), (1006, 1057, 3), (1025, 1075, 12)):
+            struct.pack_into('<I', b, p + S.P_BAG + 16, S.HANDLES[S.GOOD] | crimson)     # the flask it already has
+            new = S.with_items(bytes(b), 3, [(S.GOOD << 28 | cerulean, 2, 20)])
+            c = S.characters(new)[0]
+            self.assertEqual(S.flasks(new, c), (7, level))
+            self.assertEqual(S.flask_upgrades(new, c), (26, 12 - level))
+
+    def test_key_items(self):
+        b = bytes(made_up()[0])
+        new = S.with_items(b, 3, [(S.MEMORY_STONE, 5, 8), (S.POUCH, 3, 3)])
+        new = S.with_items(new, 3, [(S.MEMORY_STONE, 3, 8), (S.GOOD << 28 | 10100, 1, 999)])
+        c = S.characters(new)[0]
+        held, keys = S.held(new, c), c.offset + S.P_BAG + 4 + 12 * S.BAG_ROWS
+        self.assertEqual((held[S.MEMORY_STONE], held[S.POUCH], new[c.offset + S.P_POUCHES]), (8, 3, 3))
+        before = S._u32(b, S.characters(b)[0].offset + S.P_BAG + 4 + 12 * S.BAG_ROWS)
+        self.assertEqual(S._u32(new, keys), before + 2)
+        with self.assertRaises(ValueError):
+            S.with_items(new, 3, [(S.MEMORY_STONE, 1, 8)])
+
+    def test_too_many(self):
+        with self.assertRaises(ValueError):
+            S.with_items(bytes(made_up()[0]), 3, [(9000000, 2700, 9999)])
+
+    def test_flags(self):
+        b, blocks = bytes(made_up()[0]), {62: 10, 76: 20}
+        new = S.with_flags(b, 3, [62010, 76100], blocks)
+        c, = S.characters(new)
+        self.assertEqual(S.flags_on(new, c, [62010, 62011, 76100], blocks), {62010, 76100})
+        self.assertEqual(new[S.layout(new, c).flags + 1251], 0x20)      # 10 * 125 + 1, third bit from the top
+        self.assertEqual(sum(x != y for x, y in zip(new[-0x3000000:], b[-0x3000000:])), 2)
+        self.assertEqual(S.with_flags(new, 3, [62010], blocks), new)
+
+    def test_unexpected_layout(self):
+        b, p, _ = made_up()
+        face = bytes(b).index(b'FACE', p)
+        b[face] = 0
+        with self.assertRaises(S.FormatError):
+            S.with_items(bytes(b), 3, [(9000000, 1, 9)])
 
 
 if __name__ == '__main__':

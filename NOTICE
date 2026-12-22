@@ -25,5 +25,7 @@ Item prices, weights and page addresses for KCD2 (games/kcd2/tools/item_info.jso
 The Elden Ring save layout, item IDs and English item names (games/eldenring) follow ER-Save-Editor by ClayAmore
 (https://github.com/ClayAmore/ER-Save-Editor, Apache-2.0), whose item list comes from The Grand Archives' Cheat Engine table
 (https://github.com/The-Grand-Archives/Elden-Ring-CT-TGA), and the notes of PS5SaveGame-Toolkit by JKamsker
-(https://github.com/JKamsker/PS5SaveGame-Toolkit, GPL-3.0). The code is Savesmith's own, not affiliated with FromSoftware
+(https://github.com/JKamsker/PS5SaveGame-Toolkit, GPL-3.0). Equipment, spell and spirit ash IDs, held limits, event flags of
+the map and the sites of grace, and the rules for writing item records come from EldenRing-SaveForge by oisis
+(https://github.com/oisis/EldenRing-SaveForge, GPL-3.0). The code is Savesmith's own, not affiliated with FromSoftware
 or Bandai Namco.

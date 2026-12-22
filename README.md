@@ -30,7 +30,7 @@ and Spanish.
 | Game | Status |
 |---|---|
 | Kingdom Come: Deliverance II | Ready: tested on a PS5 (firmware 14.42), feature by feature below |
-| Elden Ring | In development: runes, attributes, materials and consumables ([games/eldenring](games/eldenring/README.md)) |
+| Elden Ring | In development: runes, attributes, items, equipment, map and sites of grace ([games/eldenring](games/eldenring/README.md)) |
 | More games | Planned: Savesmith's transfer and encryption code is shared, and each new game only needs its own editor |
 
 ### Kingdom Come: Deliverance II
