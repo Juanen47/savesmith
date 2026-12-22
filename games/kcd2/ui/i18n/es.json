@@ -518,5 +518,12 @@
  "At the maximum ({0})": "Al máximo ({0})",
  "Raise it to the maximum ({0})": "Subir al máximo ({0})",
  "Carry weight to the maximum ({0})": "Capacidad de carga al máximo ({0})",
- "Carry weight back to normal": "Capacidad de carga normal"
+ "Carry weight back to normal": "Capacidad de carga normal",
+ "Loading…": "Cargando…",
+ "Price: {0} groschen": "Precio: {0} groschen",
+ "Weight: {0}": "Peso: {0}",
+ "The game has no description for this item.": "El juego no tiene descripción de este objeto.",
+ "See its picture on KCD2DB": "Ver su imagen en KCD2DB",
+ "Select an item’s name to see what it is.": "Pulsa el nombre de un objeto para ver qué es (la descripción está en inglés).",
+ "See its page on KCD2DB": "Ver su página en KCD2DB"
 }

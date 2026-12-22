@@ -233,7 +233,9 @@ F_STATS = 4997          # attributes: (u32 id, u32 value)* + 0xFFFFFFFF; ids 0-3
 F_VITALS = 5003         # 6 x f32 (current vitals; meaning of each not confirmed)
 F_SKILLS = 5005         # skills: (u32 id, u32 value)* + 0xFFFFFFFF; ids as in kcd2-cheat docs/skills.csv
 F_PERKS = 4990          # list of 984 records: 4984 = category (8 bytes), 4990/4985 = GUID, 4990/4989 and 4987 = flags
-ATTRIBUTES = {0: 'strength', 1: 'agility', 2: 'vitality', 3: 'speech', 8: 'main_level'}   # 8: its xp in 4997 (doesn't move: the level shown is worked out); points: see MAIN_LEVEL_POINTS
+ATTRIBUTES = {0: 'strength', 1: 'agility', 2: 'vitality', 3: 'speech', 8: 'main_level',
+              9: 'prestige'}   # 9: a guess, untested (last of the 10 slots in list 123; Legacy of the Forge's Prestige, 0-30).
+# 8: its xp in 4997 (doesn't move: the level shown is worked out); points: see MAIN_LEVEL_POINTS
 SKILLS = {0: 'stealth', 1: 'horsemanship', 2: 'warfare', 3: 'bard', 4: 'thievery', 6: 'alchemy', 7: 'cooking',
           8: 'craftsmanship', 10: 'fishing', 11: 'mining', 12: 'first_aid', 13: 'drinking', 14: 'survival',
           15: 'defence', 16: 'swords', 17: 'heavy_weapons', 19: 'marksmanship', 20: 'shield', 22: 'dagger',

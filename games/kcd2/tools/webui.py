@@ -51,8 +51,9 @@ import item_categories
 
 def _load_tables():
     """(Re)load everything built from the item and perk tables."""
-    global _catalog, _best_gear, _combos, _categories, _recipes, _trophies, _crafting
+    global _item_info, _catalog, _best_gear, _combos, _categories, _recipes, _trophies, _crafting
     _catalog = E.load_catalog()
+    _item_info = E.load_item_info()
     _best_gear = best_gear.resolve(_catalog)
     _trophies = trophies.resolve(_catalog)
     _combos = E.load_combos()
@@ -358,6 +359,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, list_saves(checked_zip(q.get('zip', ''))))
             if u.path == '/api/save':
                 return self._send(200, save_model(load(checked_zip(q.get('zip', '')), q.get('save', ''))))
+            if u.path == '/api/item':
+                return self._send(200, _item_info.get(q.get('cls', '').lower(), {}))
             if u.path == '/api/catalog':
                 term = _fold(q.get('q', '').strip())
                 cat = q.get('cat', '')

@@ -236,6 +236,10 @@ main { width: var(--page); margin: 40px auto 0; outline: none; }
 .search .input { font-size: 1rem; min-height: 46px; width: min(420px, 100%); }
 .list { display: grid; gap: 6px; max-height: 460px; overflow: auto; padding-right: 4px; }
 .item { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 10px; background: var(--iron-850); border: 1px solid var(--line-1); }
+.info-name { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted var(--text-3); text-underline-offset: 4px; }
+.info-name:hover, .info-name[aria-expanded="true"] { color: var(--ember-text); }
+.item-info { grid-column: 1 / -1; padding: 12px 14px; border-left: 3px solid var(--ember); background: var(--iron-900); max-width: 68ch; }
+.item-info p { margin: 0 0 6px; } .item-info p:last-child { margin: 0; }
 .item.added { border-color: var(--ember); }
 .item small { color: var(--text-3); }
 .item .qty { width: 90px; min-height: 36px; font-size: 1rem; padding: 0 10px; }

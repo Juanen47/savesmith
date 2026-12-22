@@ -22,6 +22,7 @@ import argparse
 import csv
 import re
 import io
+import json
 import os
 import sys
 import tempfile
@@ -200,6 +201,27 @@ def load_catalog():
         return {}
     with open(path, encoding='utf-8') as f:
         return {r['id'].lower(): r['name'].replace('\\,', ',') for r in csv.DictReader(f)}
+
+
+def load_item_info():
+    """{guid: {description, price, weight, page}}: the description from the local item table, the rest from
+    item_info.json (KCD2DB's public table; no pictures, only the address of each item's page)."""
+    import html
+    out = {}
+    path = _table('items.csv')
+    if os.path.exists(path):
+        with open(path, encoding='utf-8') as f:
+            for r in csv.DictReader(f):
+                d = html.unescape(html.unescape((r.get('description') or '').replace('\\,', ','))).replace('\xa0', ' ')
+                out[r['id'].lower()] = {'description': re.sub(r'\s*(<br\s*/?>|\\n)\s*', ' ', d).strip()}
+    try:
+        with open(os.path.join(HERE, 'item_info.json'), encoding='utf-8') as f:
+            for g, (page, price, weight) in json.load(f)['items'].items():
+                out.setdefault(g, {'description': ''}).update(
+                    price=price, weight=weight, page='https://kcd2db.com' + page if page else '')
+    except (OSError, ValueError):
+        pass        # the card still shows the description
+    return out
 
 
 def load_item_categories():

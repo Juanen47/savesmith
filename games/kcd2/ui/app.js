@@ -32,6 +32,7 @@ const state = {
   zips: [], zip: null, saves: [], save: null, model: null,
   view: 'connect', tab: 'money', result: null, busy: false, flow: null, showLog: false, openedTask: null,
   changes: { groschen: null, skills: {}, attributes: {}, perkPoints: {}, attrPerkPoints: {}, vitals: {}, carryBonus: null, recipes: [], addItems: [], repair: false, fastTravel: false, revealMap: false, combos: false, trophies: [] },
+  info: null, infoData: {},
   catalog: { q: '', cat: '', items: [], total: 0, available: true },
 };
 
@@ -500,15 +501,38 @@ function tablesCard() {
     </div>`;
 }
 
+// An item's card: what the game says about it, price, weight and a link to its page (with its picture) on KCD2DB.
+// The pictures are the studio's, so Savesmith links to them and doesn't show them.
+const infoName = i => `<button class="info-name" data-info="${esc(i.cls)}" aria-expanded="${state.info === i.cls}">${esc(IN(i.name))}</button>`;
+function infoCard(cls) {
+  if (state.info !== cls) return '';
+  const d = state.infoData[cls];
+  if (!d) return `<div class="item-info"><p class="label">${esc(T('Loading…'))}</p></div>`;
+  const facts = [d.price != null && T('Price: {0} groschen', fmtN(d.price)), d.weight != null && T('Weight: {0}', fmtN(d.weight, 2))].filter(Boolean);
+  return `<div class="item-info">
+    <p${d.description ? ' lang="en"' : ''} data-no-i18n>${esc(d.description || T('The game has no description for this item.'))}</p>
+    ${facts.length ? `<p class="label">${esc(facts.join(' · '))}</p>` : ''}
+    ${d.page ? `<p><a href="${esc(d.page)}" target="_blank" rel="noopener noreferrer">${esc(/\/potions\//.test(d.page) ? T('See its page on KCD2DB') : T('See its picture on KCD2DB'))}</a></p>` : ''}
+  </div>`;
+}
+async function toggleInfo(cls) {
+  state.info = state.info === cls ? null : cls;
+  draw();
+  if (!state.info || state.infoData[cls]) return;
+  const d = await api('/api/item?cls=' + encodeURIComponent(cls)).catch(() => null);
+  if (d) state.infoData[cls] = d; else if (state.info === cls) state.info = null;
+  draw();
+}
+
 function panelItems() {
   const m = state.model, c = state.catalog;
   const added = state.changes.addItems.map((i, n) => `
-    <div class="item added"><span data-no-i18n>${esc(IN(i.name))}<br><small>${esc(enIfOther(i.name) + i.cls)}</small></span>
+    <div class="item added"><span data-no-i18n>${infoName(i)}<br><small>${esc(enIfOther(i.name) + i.cls)}</small></span>
       ${i.single ? '<span></span>' : `<input class="input qty" type="number" min="1" max="999999" value="${esc(i.amount || 1)}" data-qty="${n}" aria-label="${esc(T('Amount of {0}', IN(i.name)))}">`}
-      <button class="btn small ghost" data-remove="${n}">${esc(T('Remove'))}</button></div>`).join('');
+      <button class="btn small ghost" data-remove="${n}">${esc(T('Remove'))}</button>${infoCard(i.cls)}</div>`).join('');
   const hits = c.items.map(i => `
-    <div class="item"><span data-no-i18n>${esc(IN(i.name))}<br><small>${esc(enIfOther(i.name))}${esc(catLabel(i.cat))} · ${esc(i.cls)}</small></span><span></span>
-      <button class="btn small" data-add="${esc(i.cls)}" data-name="${esc(i.name)}">${esc(T('Add'))}</button></div>`).join('');
+    <div class="item"><span data-no-i18n>${infoName(i)}<br><small>${esc(enIfOther(i.name))}${esc(catLabel(i.cat))} · ${esc(i.cls)}</small></span><span></span>
+      <button class="btn small" data-add="${esc(i.cls)}" data-name="${esc(i.name)}">${esc(T('Add'))}</button>${infoCard(i.cls)}</div>`).join('');
   const cats = m.itemCategories || Object.keys(ITEM_CAT_LABEL);
   const invOf = k => m.items.filter(i => (i.cat || 'misc') === k).sort((a, b) => IN(a.name).localeCompare(IN(b.name), I18N.locale));
   const invCats = cats.filter(k => invOf(k).length), invCat = invCats.includes(state.invCat) ? state.invCat : '';
@@ -580,6 +604,7 @@ function panelItems() {
             ${cats.map(k => `<option value="${k}"${k === c.cat ? ' selected' : ''}>${esc(catLabel(k))}</option>`).join('')}</select></div>
         <p class="label">${T('Categories are worked out from each item’s name, so a few may be in the wrong group. To find an item’s ID, look it up in the {0} and paste the ID here.', `<a href="${ITEM_DB}" target="_blank" rel="noopener noreferrer">${esc(T('Gamer Guides item database'))}</a>`)}</p>
 
+        <p class="label">${esc(T('Select an item’s name to see what it is.'))}</p>
         <div class="list" id="cat-list">${hits || `<p class="label">${esc(c.q || c.cat ? T('No results.') : T('Type at least two letters or choose a category.'))}</p>`}${more}</div>
       </div>
       <div>
@@ -619,6 +644,7 @@ function craftCards() {
         <input class="input qty" id="po-qty" type="number" min="1" max="999" value="${esc(s.q)}" aria-label="${esc(T('Amount'))}">
         <button class="btn" data-act="add-potion">${esc(T('Add potions'))}</button>
       </div>
+      <p style="margin-top:12px">${infoName(potion.variants[quality])}</p>${infoCard(potion.variants[quality].cls)}
     </div>`;
   if (recipe) {
     const group = (k, l) => `<optgroup label="${esc(T(l))}">${cr.recipes.filter(r => r.kind === k).sort(byName).map(r => `<option value="${esc(r.id)}"${r === recipe ? ' selected' : ''}>${esc(IN(r.name))}</option>`).join('')}</optgroup>`;
@@ -737,6 +763,7 @@ document.addEventListener('click', async e => {
   if (d.console) return flowAction('/api/ps5/select', { hostId: d.console });
   if (d.choose) return flowAction('/api/ps5/choose', { entryId: +d.choose });
   if (d.lib) return flowAction('/api/ps5/decrypt', { library: d.lib });
+  if (d.info) return toggleInfo(d.info);
   if (d.add) { state.changes.addItems.push({ cls: d.add, name: d.name, amount: 1 }); return draw(); }
   if (d.remove !== undefined) { state.changes.addItems.splice(+d.remove, 1); return draw(); }
   switch (d.act) {

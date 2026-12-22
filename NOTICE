@@ -18,3 +18,6 @@ python/), cryptography (Apache-2.0 or BSD-3-Clause) with cffi (MIT) and pycparse
 
 Recipe quantities for KCD2 (games/kcd2/tools/recipes.py) were compiled from public guides: https://kcd2db.com (potions and
 smithing), checked against https://www.powerpyx.com (alchemy) and https://game-checklists.com (smithing).
+
+Item prices, weights and page addresses for KCD2 (games/kcd2/tools/item_info.json) come from KCD2DB's public table
+(https://kcd2db.com/item-ids/). Savesmith links to its pages and includes none of the game's pictures.

@@ -37,6 +37,7 @@ inglés y en español.
 | Añadir un kit de alquimista y uno de herrero (ingredientes y materiales, en la cantidad que elijas) | Sí |
 | Añadir cualquier poción, con la calidad y la cantidad que quieras | Sí |
 | Añadir los materiales exactos de una receta de alquimia o de forja | Sí |
+| Ver qué es cada objeto antes de añadirlo (descripción, precio, peso y enlace a su imagen) | Sí |
 | Subir la capacidad de carga al máximo del juego (600) | Sí |
 
 Detalles, formato de las partidas y notas de las pruebas: [games/kcd2](games/kcd2/README.es.md).

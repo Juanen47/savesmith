@@ -37,6 +37,7 @@ and Spanish.
 | Add an alchemist's kit and a blacksmith's kit (ingredients and materials, the amount you choose) | Yes |
 | Add any potion, in the quality and amount you want | Yes |
 | Add exactly the materials one alchemy or blacksmithing recipe takes | Yes |
+| See what an item is before adding it (description, price, weight and a link to its picture) | Yes |
 | Raise the carry weight to the game's maximum (600) | Yes |
 
 Details, save format and test notes: [games/kcd2](games/kcd2/README.md).
