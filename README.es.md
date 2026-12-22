@@ -35,6 +35,9 @@ inglés y en español.
 | Reparar y limpiar el equipo que llevas puesto | Aún no |
 | Aprender todas las recetas de forja, y conseguir todas las de alquimia en papel para leerlas en el juego | Sí |
 | Añadir un kit de alquimista y uno de herrero (ingredientes y materiales, en la cantidad que elijas) | Sí |
+| Añadir cualquier poción, con la calidad y la cantidad que quieras | Sí |
+| Añadir los materiales exactos de una receta de alquimia o de forja | Sí |
+| Subir la capacidad de carga al máximo del juego (600) | Sí |
 
 Detalles, formato de las partidas y notas de las pruebas: [games/kcd2](games/kcd2/README.es.md).
 

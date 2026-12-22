@@ -47,7 +47,9 @@ Todo en una PS5 «hardware 3» con firmware 14.42, en diciembre de 2026.
 | Recetas de forja (las 49, incluidas las de misión) | Probado |
 | Recetas de alquimia en papel para leerlas en el juego (26) | Probado. Escritas directamente en la partida cargan pero no salen, y una de sigilo, hair o' dog, demencia o vitalidad cierra el juego |
 | Kits de alquimista y de herrero | Probado |
-| Trofeos que saltan al cargar: Presión máxima, Versatilidad ofensiva, Dedos ágiles, Reforjado a fuego, Solo ante el peligro, A cañonazos, Francotirador bohemio | Probado |
+| Capacidad de carga al máximo (600) | Probado |
+| Pociones y materiales exactos de una receta | Probado |
+| Trofeos que saltan al cargar: Presión máxima, Versatilidad ofensiva, Dedos ágiles, Reforjado a fuego, Solo ante el peligro, A cañonazos, Francotirador bohemio, Que corran los groschen | Probado |
 | Entradas del códice | No se ofrece: todas de golpe cerraron el juego, y dos de los tres tercios también |
 | Descarga, descifrado, cifrado y envío desde Savesmith | Probado |
 

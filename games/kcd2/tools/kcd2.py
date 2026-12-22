@@ -416,6 +416,60 @@ def set_vitals(save, values):
 KCD2Save.vitals = property(lambda self: get_vitals(self))
 
 
+# ---- carry weight
+# The limit isn't in the save: the game works it out (60 + 10 per strength level, plus perks). What the save does hold is
+# each character's active buffs: soul 4859 -> 2344 (prefix u32 count) -> one 2055 per buff, whose 32-byte prefix is the
+# buff's implementation (8 bytes, the same for every constant buff: Pack Mule's, for one) + its GUID + an instance id
+# (8 bytes, the last one 01). The game's own table has a constant buff with cap+1000, 'test_huge_inventory'.
+# Tested on a PS5 (22 Dec 2026): with one buff the limit shows 600, and with two as well. 600 is the game's cap.
+ACTIVE_BUFFS = 2344
+BUFF = 2055
+CONSTANT_BUFF = bytes.fromhex('3eb288393a09f53a')
+HUGE_INVENTORY = uuid.UUID('1a42e06f-41c2-4d0a-bcf7-935b0c87a56a')
+CARRY_STEP = 1000
+CARRY_MAX = 1               # more change nothing
+CARRY_LIMIT = 600
+
+
+def _soul(save):
+    return next(c for c in save.player.children if c.id == SOUL and c.is_container)
+
+
+def _is_huge(n):
+    return n.id == BUFF and n.is_container and n.prefix[8:24] == HUGE_INVENTORY.bytes_le
+
+
+def get_carry_bonus(save):
+    """How many +1000 carry weight buffs the player has."""
+    lst = next((c for c in _soul(save).children if c.id == ACTIVE_BUFFS and c.is_container), None)
+    return sum(1 for n in lst.children if _is_huge(n)) if lst else 0
+
+
+def set_carry_bonus(save, n):
+    """Leave the player with n +1000 carry weight buffs (0 takes them off)."""
+    if not 0 <= n <= CARRY_MAX:
+        raise ValueError('the carry weight bonus goes from 0 to %d' % (CARRY_MAX * CARRY_STEP))
+    soul = _soul(save)
+    lst = next((c for c in soul.children if c.id == ACTIVE_BUFFS), None)
+    if lst is not None and (not lst.is_container or len(lst.prefix) != 4
+                            or struct.unpack('<I', lst.prefix)[0] != len(lst.children)):
+        raise ValueError('the list of active buffs is not as expected')
+    keep = [c for c in lst.children if not _is_huge(c)] if lst else []
+    for _ in range(n):
+        prefix = CONSTANT_BUFF + HUGE_INVENTORY.bytes_le + secrets.token_bytes(7) + b'\x01'
+        keep.append(T.Node(BUFF, prefix=prefix, children=[
+            T.Node(38119, prefix=bytes(4), children=[T.Node(0), T.Node(0)]),
+            T.Node(3, children=[T.Node(43659)])]))
+    if not keep:
+        if lst is not None:
+            soul.children.remove(lst)
+        return
+    if lst is None:
+        lst = T.Node(ACTIVE_BUFFS, children=[])
+        soul.children.append(lst)
+    lst.children, lst.prefix = keep, struct.pack('<I', len(keep))
+
+
 # ---- world map (found 21 Dec 2026 comparing two saves 3 minutes apart: Troskovice -> Tachov discovered)
 # 500 -> 504 -> 29448 -> 13613 -> 17506: u64 n + n x (16-byte GUID, u32 state); 74 places, state 0 = hidden,
 #                                       2 = discovered (fast travel). Fixed size: same in every save.

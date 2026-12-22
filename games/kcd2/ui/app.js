@@ -31,7 +31,7 @@ const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" strok
 const state = {
   zips: [], zip: null, saves: [], save: null, model: null,
   view: 'connect', tab: 'money', result: null, busy: false, flow: null, showLog: false, openedTask: null,
-  changes: { groschen: null, skills: {}, attributes: {}, perkPoints: {}, attrPerkPoints: {}, vitals: {}, recipes: [], addItems: [], repair: false, fastTravel: false, revealMap: false, combos: false, trophies: [] },
+  changes: { groschen: null, skills: {}, attributes: {}, perkPoints: {}, attrPerkPoints: {}, vitals: {}, carryBonus: null, recipes: [], addItems: [], repair: false, fastTravel: false, revealMap: false, combos: false, trophies: [] },
   catalog: { q: '', cat: '', items: [], total: 0, available: true },
 };
 
@@ -71,6 +71,7 @@ function changeList() {
   for (const s of m.skills) if (ppChanged(s.name)) out.push(T('{0}: perk points {1} → {2}', T(s.label), pp(s.name, true), pp(s.name)));
   for (const a of ppAttrs(m)) if (ppChanged(a.name, 'attr')) out.push(T('{0}: perk points {1} → {2}', T(a.label), pp(a.name, true, 'attr'), pp(a.name, false, 'attr')));
   for (const [k, v] of Object.entries(c.vitals)) out.push(T('{0}: {1} → {2}', T(VITAL_LABEL[k]), fmtN(m.vitals[k], 1), fmtN(v, 1)));
+  if (c.carryBonus !== null) out.push(c.carryBonus ? T('Carry weight to the maximum ({0})', m.carryLimit) : T('Carry weight back to normal'));
   for (const k of c.recipes) out.push(T('Unlock every {0} recipe', T(RECIPE_LABEL[k])));
   for (const i of c.addItems) out.push(T('Add {0}', IN(i.name) + (i.amount && !i.single ? ' ×' + i.amount : '')));
   if (c.repair) out.push(T('Repair and clean the equipment you wear'));
@@ -88,13 +89,13 @@ function tabCount(tab) {
   if (tab === 'attrs') return m.attributes.filter(a => c.attributes[a.name] !== undefined && c.attributes[a.name] !== a.level).length;
   if (tab === 'map') return (c.fastTravel ? 1 : 0) + (c.revealMap ? 1 : 0);
   if (tab === 'items') return c.addItems.length + (c.repair ? 1 : 0);
-  if (tab === 'vitals') return Object.keys(c.vitals).length;
+  if (tab === 'vitals') return Object.keys(c.vitals).length + (c.carryBonus !== null ? 1 : 0);
   if (tab === 'recipes') return c.recipes.length;
   if (tab === 'trophies') return c.trophies.length;
   if (tab === 'perks') return m.skills.filter(s => ppChanged(s.name)).length + ppAttrs(m).filter(a => ppChanged(a.name, 'attr')).length + (c.combos ? 1 : 0);
   return 0;
 }
-function resetChanges() { state.changes = { groschen: null, skills: {}, attributes: {}, perkPoints: {}, attrPerkPoints: {}, vitals: {}, recipes: [], addItems: [], repair: false, fastTravel: false, revealMap: false, combos: false, trophies: [] }; }
+function resetChanges() { state.changes = { groschen: null, skills: {}, attributes: {}, perkPoints: {}, attrPerkPoints: {}, vitals: {}, carryBonus: null, recipes: [], addItems: [], repair: false, fastTravel: false, revealMap: false, combos: false, trophies: [] }; }
 function payload() {
   const c = state.changes, m = state.model, p = { skills: {}, attributes: {}, addItems: c.addItems.map(i => ({ cls: i.cls, amount: i.single ? null : (i.amount || null) })) };
   if (c.groschen !== null && c.groschen !== m.groschen) p.groschen = c.groschen;
@@ -103,6 +104,7 @@ function payload() {
   p.perkPoints = {};
   for (const s of m.skills) if (ppChanged(s.name)) p.perkPoints[s.name] = pp(s.name);
   p.vitals = { ...c.vitals };
+  p.carryBonus = c.carryBonus;
   p.unlockRecipes = [...c.recipes];
   p.trophies = [...c.trophies];
   p.repairEquipped = !!c.repair;
@@ -222,6 +224,7 @@ function task(key, title, text, meta = '', soon = false) {
     ${soon ? `<span class="soon">${esc(T('Coming soon'))}</span>` : ''}
     <span class="ico">${icon(key)}</span>
     <span><h3>${esc(title)}${n ? ` <span class="pill">${esc(nChanges(n))}</span>` : ''}</h3><p>${esc(text)}</p>${meta ? `<div class="meta">${meta}</div>` : ''}</span>
+    <svg class="go" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
   </button>`;
 }
 
@@ -356,7 +359,7 @@ function setVital(k, v) {
 }
 
 function panelVitals() {
-  const m = state.model;
+  const m = state.model, carryOn = (state.changes.carryBonus ?? m.carryBonus) > 0;
   const rows = Object.keys(m.vitals).map(k => {
     const changed = state.changes.vitals[k] !== undefined, guess = !VITALS_SHOWN.includes(k);
     return `<div class="row${changed ? ' changed' : ''}">
@@ -369,6 +372,11 @@ function panelVitals() {
     <div class="levels-actions"><button class="btn" data-act="vitals-full">${esc(T('Fill up'))}</button>
 <button class="btn ghost" data-act="reset-vitals">${esc(T('Undo'))}</button></div>
     <div class="rows">${rows}</div>
+    <div class="card${state.changes.carryBonus !== null ? ' changed' : ''}" style="margin-top:20px">
+      <h3>${esc(T('Carry weight'))}</h3>
+      <p class="label">${esc(T('The game works out the limit from Strength and never goes above {0}. Savesmith adds one of the game’s own effects, which takes it straight to that maximum.', m.carryLimit))}</p>
+      <div class="field"><button class="btn${carryOn ? ' primary' : ''}" data-act="carry" aria-pressed="${carryOn}">${esc(carryOn ? T('At the maximum ({0})', m.carryLimit) : T('Raise it to the maximum ({0})', m.carryLimit))}</button></div>
+    </div>
     <div class="note"><strong>${esc(T('Good to know'))}</strong><ul>
       <li><span class="sign warn"></span><span>${esc(T('Tested on a PS5: the game takes vitals up to their maximum (100; nourishment up to 150) and cuts back anything above it when it loads. Values beyond the game don’t stick.'))}</span></li>
       <li><span class="sign warn"></span><span>${esc(T('The maximum stamina comes from vitality. Raising vitality is the lasting way to have more.'))}</span></li>
@@ -422,7 +430,7 @@ function panelTrophies() {
     ${list.map(card).join('')}
     <div class="note"><strong>${esc(T('Good to know'))}</strong><ul>
       <li><span class="sign warn"></span><span>${esc(T('Story trophies (missions, choices, the ending) can’t be prepared from the save.'))}</span></li>
-      <li><span class="sign warn"></span><span>${esc(T('Counters are only raised, never lowered, and only the ones the save already has.'))}</span></li>
+      <li><span class="sign warn"></span><span>${esc(T('Counters are only raised, except for Lent, which needs them at zero. Only the ones the save already has are changed.'))}</span></li>
     </ul></div>`;
 }
 
@@ -541,6 +549,7 @@ function panelItems() {
     </div>` : '';
   const kits = kit('alchemyKit', 'Alchemist’s kit', 'What each recipe asks for is in the game’s tables, not in the save, so crafting can’t be made free. This is the closest thing: a stock of the usual ingredients (fresh herbs, which the game dries itself, wine, schnapps, lard, and the charcoal, sulphur and saltpetre of the shot recipes).', bg.alchemyKit)
     + kit('smithKit', 'Blacksmith’s kit', 'A stock of the smith’s usual materials: iron, the steels, copper, silver, horn, antlers, exotic wood and charcoal.', bg.smithKit);
+  const craft = craftCards();
   const keys = m.keys || [];
   const keyCard = `
     <div class="card" style="margin-bottom:24px">
@@ -560,6 +569,7 @@ function panelItems() {
     </div>
     ${tablesCard()}
     ${best}
+    ${craft}
     ${kits}
     ${keyCard}
     <div class="cols">
@@ -580,6 +590,58 @@ function panelItems() {
         <div class="list">${inv}</div>
       </div>
     </div>`;
+}
+
+const QUALITIES = [['weak', 'Weak'], ['normal', 'Normal'], ['strong', 'Strong'], ['henry', 'Henry’s']];
+const BASES = { Water: 'water', Wine: 'wine', Oil: 'oil', Schnapps: 'spirits' };
+const clampQty = v => Math.max(1, Math.min(999, parseInt(v, 10) || 1));
+const byName = (a, b) => IN(a.name).localeCompare(IN(b.name), I18N.locale);
+
+function craftState() {
+  const cr = state.model.crafting || { recipes: [], potions: [] }, s = state.craft || (state.craft = { q: 10, n: 1, quality: 'henry' });
+  const potion = cr.potions.find(p => p.name === s.potion) || [...cr.potions].sort(byName)[0];
+  const quality = potion && (potion.variants[s.quality] ? s.quality : 'normal');
+  const recipe = cr.recipes.find(r => r.id === s.recipe) || [...cr.recipes].sort(byName)[0];
+  return { cr, s, potion, quality, recipe };
+}
+
+// Any potion in any amount, and exactly the materials one recipe takes.
+function craftCards() {
+  const { cr, s, potion, quality, recipe } = craftState();
+  let out = '';
+  if (potion) out += `
+    <div class="card" style="margin-bottom:24px">
+      <h3>${esc(T('Potions'))}</h3>
+      <p class="label">${esc(T('Any potion, already brewed, in the quality and amount you want.'))}</p>
+      <div class="search">
+        <select class="input" id="po-name" aria-label="${esc(T('Potion'))}">${[...cr.potions].sort(byName).map(p => `<option value="${esc(p.name)}"${p === potion ? ' selected' : ''}>${esc(IN(p.name))}</option>`).join('')}</select>
+        <select class="input" id="po-quality" aria-label="${esc(T('Quality'))}">${QUALITIES.filter(([k]) => potion.variants[k]).map(([k, l]) => `<option value="${k}"${k === quality ? ' selected' : ''}>${esc(T(l))}</option>`).join('')}</select>
+        <input class="input qty" id="po-qty" type="number" min="1" max="999" value="${esc(s.q)}" aria-label="${esc(T('Amount'))}">
+        <button class="btn" data-act="add-potion">${esc(T('Add potions'))}</button>
+      </div>
+    </div>`;
+  if (recipe) {
+    const group = (k, l) => `<optgroup label="${esc(T(l))}">${cr.recipes.filter(r => r.kind === k).sort(byName).map(r => `<option value="${esc(r.id)}"${r === recipe ? ' selected' : ''}>${esc(IN(r.name))}</option>`).join('')}</optgroup>`;
+    out += `
+    <div class="card" style="margin-bottom:24px">
+      <h3>${esc(T('Materials for a recipe'))}</h3>
+      <p class="label">${esc(T('Exactly what one recipe takes, times the number you want to make. The amounts come from public guides, not from the game.'))}</p>
+      <div class="search">
+        <select class="input" id="re-name" aria-label="${esc(T('Recipe'))}">${group('smithing', 'Blacksmithing')}${group('alchemy', 'Alchemy')}</select>
+        <input class="input qty" id="re-qty" type="number" min="1" max="999" value="${esc(s.n)}" aria-label="${esc(T('How many to make'))}">
+        <button class="btn" data-act="add-materials">${esc(T('Add the materials'))}</button>
+      </div>
+      <p data-no-i18n>${esc(recipe.items.map(i => `${i.single ? 1 : i.q * s.n} × ${IN(i.name)}`).join(', '))}</p>
+      ${recipe.base ? `<p class="label">${esc(T('Base: {0}. The alchemy bench has it.', T(BASES[recipe.base])))}</p>` : ''}
+      ${recipe.unsure ? `<p><span class="sign warn">${esc(T('Check it in the game:'))} ${esc(T(recipe.unsure))}</span></p>` : ''}
+    </div>`;
+  }
+  return out;
+}
+
+function addAmount(it, q, single) {
+  const add = state.changes.addItems, e = add.find(x => x.cls === it.cls);
+  if (e) { if (!single) { e.amount = (e.amount || 0) + q; e.single = false; } } else add.push({ cls: it.cls, name: it.name, amount: single ? 1 : q, single });
 }
 
 function viewDone() {
@@ -649,6 +711,12 @@ document.addEventListener('change', async e => {
   if (e.target.id === 'lang') { await I18N.set(e.target.value); draw(); if (state.catalog && (state.catalog.q.trim().length > 1 || state.catalog.cat)) runCatalog(); }
   else if (e.target.id === 'cat-c') { state.catalog.cat = e.target.value; runCatalog(); }
   else if (e.target.id === 'inv-c') { state.invCat = e.target.value; draw(); }
+  else if (['po-name', 'po-quality', 'po-qty', 're-name', 're-qty'].includes(e.target.id)) {
+    const c = craftState().s, v = e.target.value;
+    ({ 'po-name': () => { c.potion = v; }, 'po-quality': () => { c.quality = v; }, 'po-qty': () => { c.q = clampQty(v); },
+      're-name': () => { c.recipe = v; }, 're-qty': () => { c.n = clampQty(v); } })[e.target.id]();
+    draw();
+  }
 });
 
 document.addEventListener('click', async e => {
@@ -712,6 +780,18 @@ document.addEventListener('click', async e => {
       for (const k of state.model.keys) if (!add.some(i => i.cls === k.cls)) add.push({ cls: k.cls, name: k.name, amount: 1, single: true });
       return draw();
     }
+    case 'add-potion': {
+      const { s, potion, quality } = craftState();
+      s.q = clampQty(document.getElementById('po-qty').value);
+      addAmount(potion.variants[quality], s.q, false);
+      return draw();
+    }
+    case 'add-materials': {
+      const { s, recipe } = craftState();
+      s.n = clampQty(document.getElementById('re-qty').value);
+      for (const i of recipe.items) addAmount(i, i.q * s.n, i.single);
+      return draw();
+    }
     case 'kit': {
       const id = d.kit, list = state.model.bestGear[id] || [], add = state.changes.addItems;
       const q = Math.max(1, Math.min(999, parseInt(document.getElementById('kit-qty-' + id).value, 10) || 20));
@@ -736,7 +816,12 @@ document.addEventListener('click', async e => {
     }
     case 'repair': state.changes.repair = !state.changes.repair; return draw();
     case 'vitals-full': Object.entries(VITALS_FULL).forEach(([k, v]) => setVital(k, Math.max(v, state.model.vitals[k]))); return draw();
-    case 'reset-vitals': state.changes.vitals = {}; return draw();
+    case 'carry': {
+      const c = state.changes, was = state.model.carryBonus > 0, on = !(c.carryBonus === null ? was : c.carryBonus > 0);
+      c.carryBonus = on === was ? null : +on;
+      return draw();
+    }
+    case 'reset-vitals': state.changes.vitals = {}; state.changes.carryBonus = null; return draw();
     case 'again': state.view = 'saves'; state.result = null; return draw();
   }
 });

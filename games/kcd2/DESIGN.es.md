@@ -31,7 +31,7 @@ seguras y probadas a un editor de todos los datos para usuarios avanzados.
 | Entradas del códice | 🔴 Descartado | Categoría `46ce11b0…`; las 198 que faltaban cierran el juego, y también los tercios 1 y 2 (el 3 carga). Sin uso en la interfaz |
 | Vitales (modo dios) | 🟡 En el editor, sin probar en PS5 | `5003`, 6 × f32. Salud, aguante, saciedad y energía son una suposición por comprobar |
 | Desbloquear ventajas | 🔴 Pendiente | Añadir registros `984` a la lista `4990`. Riesgo: ventajas incompatibles entre sí |
-| Trofeos | 🟡 Parcial | La PS5 no deja escribirlos. Los de contador saltan al cargar la partida (7 probados) |
+| Trofeos | 🟡 Parcial | La PS5 no deja escribirlos. Los de contador saltan al cargar la partida (8 probados) |
 
 ## Hoja de ruta
 
@@ -66,9 +66,11 @@ uno) al cargar una partida. La partida de salida 39 con los contadores en el obj
 Versatilidad ofensiva, Dedos ágiles, Reforjado a fuego, Solo ante el peligro y A cañonazos. Combate elegante
 (EnemiesKilledWithCombo) y Sin protección (EnemyShieldsDestroyed) ya estaban conseguidos en esa cuenta, así que
 siguen sin probar. Pistolero original y Brillante necesitan la acción en el juego. Segunda prueba: Francotirador bohemio saltó al
-cargar; Aprendiz de todo no (el concurso de tiro no tiene contador). Que corran los groschen no lee MoneySpentInShops:
-no saltó con 16.293 ni al pasar de 9.990 a más de 10.000 con una compra. El resto los dan scripts de los archivos del
+cargar; Aprendiz de todo no (el concurso de tiro no tiene contador). Que corran los groschen no saltó con 16.293 ni al pasar de 9.990 a más de 10.000
+porque MoneySpentInShops cuenta décimas de groschen: con 100.000 saltó al cargar. El resto los dan scripts de los archivos del
 juego en el momento de la acción; la partida no guarda lista ni progreso de trofeos, así que no se pueden forzar.
+Been There, Done That (QuestsCompleted a 200) y Lights Out (contadores de muertes en sigilo) no saltaron. Preparados y sin
+probar: Lent (contadores de carne y animales a 0) y Hic-Hic-Boom (los objetos que pide).
 
 **Combos y llaves (21/12/2026): funcionan en una PS5.** Los 30 combos (categoría dea10eb16bbf6bfc, la entrada «meta»
 cuando existe) y las 76 llaves que faltaban, en una misma partida.

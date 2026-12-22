@@ -15,3 +15,6 @@ ship them: each user's copy downloads them from that repository.
 
 The Windows installer bundles the official embeddable Python (Python Software Foundation License; its LICENSE.txt is in
 python/), cryptography (Apache-2.0 or BSD-3-Clause) with cffi (MIT) and pycparser (BSD-3-Clause), and psutil (BSD-3-Clause), each with its own licence files.
+
+Recipe quantities for KCD2 (games/kcd2/tools/recipes.py) were compiled from public guides: https://kcd2db.com (potions and
+smithing), checked against https://www.powerpyx.com (alchemy) and https://game-checklists.com (smithing).

@@ -392,6 +392,9 @@ def apply_changes(input_zip, output_zip, save, changes, catalog=None):
         if changes.get('vitals'):
             kcd2.set_vitals(s, changes['vitals'])
             log.append('vitals %s (EXPERIMENTAL)' % ', '.join('%s %g' % kv for kv in sorted(changes['vitals'].items())))
+        if changes.get('carry_bonus') is not None:
+            kcd2.set_carry_bonus(s, int(changes['carry_bonus']))
+            log.append('carry weight: %s' % ('raised to the game\'s limit (%d)' % kcd2.CARRY_LIMIT if int(changes['carry_bonus']) else 'back to normal'))
         if changes.get('unlock_recipes'):
             for kind in changes['unlock_recipes']:
                 if kind not in SAFE_RECIPE_GROUPS:

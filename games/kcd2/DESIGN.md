@@ -32,7 +32,7 @@ editor of all the data for advanced users.
 | Codex entries | 🔴 Dropped | Category `46ce11b0…`; the 198 missing ones crash the game, and so do thirds 1 and 2 (3 loads). Not in the UI |
 | Vitals (god mode) | 🟡 In the editor, untested on PS5 | `5003`, 6 × f32. Health, stamina, nourishment and energy are a guess to check |
 | Unlocking perks | 🔴 Pending | Add `984` records to the `4990` list. Risk: perks that exclude each other |
-| Trophies | 🟡 Partial | The PS5 doesn't let anyone write them. Counter trophies pop when the game loads the save (7 tested) |
+| Trophies | 🟡 Partial | The PS5 doesn't let anyone write them. Counter trophies pop when the game loads the save (8 tested) |
 
 ## Roadmap
 
@@ -67,9 +67,11 @@ loads a save. Exit save 39 with counters set at the goal popped Under Pressure, 
 Reforged, High Noon and Overkill on load. Fancy Fighting (EnemiesKilledWithCombo) and Without Protection
 (EnemyShieldsDestroyed) were already unlocked on that account, so still unproven. Original Gunslinger and Shiny need
 the action in the game. Second test: Bohemian Sniper popped on load; Jack of All Trades didn't (the archery contest
-has no counter). Groschen Must Flow doesn't read MoneySpentInShops: it didn't pop at 16,293 nor when a purchase took
-it from 9,990 past 10,000. The other trophies are awarded by scripts in the game's files at the moment of the action;
-the save keeps no trophy list or progress, so they can't be forced.
+has no counter). Groschen Must Flow didn't pop at 16,293 nor going from 9,990 past 10,000 because
+MoneySpentInShops counts tenths of a groschen: with 100,000 it popped on load. The other trophies are awarded by scripts in the game's files at the moment of the action;
+the save keeps no trophy list or progress, so they can't be forced. Been There, Done That
+(QuestsCompleted at 200) and Lights Out (stealth kill counters) didn't pop. Prepared but not tested: Lent (meat and kill
+counters back to 0) and Hic-Hic-Boom (the items it needs).
 
 **Combos and keys (21 Dec 2026): work on a PS5.** All 30 combos (category dea10eb16bbf6bfc, the 'meta' entry when
 there is one) and the 76 missing keys, in one save.

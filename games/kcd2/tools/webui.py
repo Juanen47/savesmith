@@ -45,18 +45,20 @@ _cache = {}
 _lock = threading.Lock()
 import best_gear
 import trophies
+import recipes
 import item_categories
 
 
 def _load_tables():
     """(Re)load everything built from the item and perk tables."""
-    global _catalog, _best_gear, _combos, _categories, _recipes, _trophies
+    global _catalog, _best_gear, _combos, _categories, _recipes, _trophies, _crafting
     _catalog = E.load_catalog()
     _best_gear = best_gear.resolve(_catalog)
     _trophies = trophies.resolve(_catalog)
     _combos = E.load_combos()
     _categories = E.load_item_categories()
     _recipes = E.load_recipes()
+    _crafting = recipes.resolve(_catalog)
 
 
 _load_tables()
@@ -199,9 +201,12 @@ def save_model(s):
         'perkPoints': {kcd2.SKILLS[k]: v for k, v in s.perk_points.items() if kcd2.SKILLS.get(k) in E.VISIBLE_SKILLS},
         'perkPointsMax': kcd2.PERK_POINTS_MAX,
         'vitals': s.vitals,
+        'carryBonus': kcd2.get_carry_bonus(s),
+        'carryLimit': kcd2.CARRY_LIMIT,
         'recipes': {k: {'total': len(v), 'unlocked': sum(1 for g, _ in v if g in unlocked)}
                     for k, v in ((k, E.safe_recipes(k)) for k in E.SAFE_RECIPE_GROUPS)},
         'trophies': _trophies,
+        'crafting': _crafting,
         'stats': kcd2.get_stats(s),
         'recipePapers': [p for p in _best_gear.get('recipePapers', []) if p['cls'] not in {i['cls'] for i in items}],
         'attrPerkPoints': {kcd2.ATTRIBUTES[k]: v for k, v in kcd2.get_perk_points(s, kcd2.PERK_POINTS_ATTRS).items()
@@ -225,6 +230,7 @@ def export(body):
         'perk_points': {n: int(v) for n, v in (ch.get('perkPoints') or {}).items()},
         'attribute_perk_points': {n: int(v) for n, v in (ch.get('attrPerkPoints') or {}).items()},
         'vitals': {n: float(v) for n, v in (ch.get('vitals') or {}).items()},
+        'carry_bonus': None if ch.get('carryBonus') is None else int(ch['carryBonus']),
         'repair_equipped': bool(ch.get('repairEquipped')),
         'unlock_fast_travel': bool(ch.get('fastTravel')),
         'unlock_combos': bool(ch.get('combos')),
