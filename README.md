@@ -31,6 +31,7 @@ and Spanish.
 |---|---|
 | Kingdom Come: Deliverance II | Ready: tested on a PS5 (firmware 14.42), feature by feature below |
 | Elden Ring | Working, tested on a PS5 with one character: runes, attributes, items, equipment, map and sites of grace ([games/eldenring](games/eldenring/README.md)) |
+| Lords of the Fallen (2023) | Working, tested on a PS5 with one character: vigor, attributes, Sanguinarix fragments, weapons, armour and offline trophies ([games/lotf](games/lotf/README.md)) |
 | More games | Planned: Savesmith's transfer and encryption code is shared, and each new game only needs its own editor |
 
 ### Kingdom Come: Deliverance II

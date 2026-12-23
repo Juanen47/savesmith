@@ -9,6 +9,7 @@ import shutil
 import threading
 import time
 import traceback
+import zipfile
 from pathlib import Path
 
 import garlic_client as G
@@ -496,7 +497,9 @@ class Flows:
             work = lib / 'encrypted'
             src = Path(edited_zip).stat()
             stamp = {'zip': Path(edited_zip).name, 'size': src.st_size, 'mtime': int(src.st_mtime)}
-            images = {f: str(work / f) for f in self.game.folders}
+            with zipfile.ZipFile(edited_zip) as z:
+                folders = self.game.images_in({n.split('/', 1)[0] for n in z.namelist()})
+            images = {f: str(work / f) for f in folders}
             done = work / 'source.json'
             if done.is_file() and json.loads(done.read_text('utf-8')) == stamp and all(Path(p).is_file() for p in images.values()):
                 self._say(t, 'encrypting', 'This save was already encrypted: reusing it without GarlicSaves')
@@ -507,6 +510,8 @@ class Flows:
                 images = C.encrypt_images(self.client, self.game, str(edited_zip), str(work),
                                           self._garlic_progress(t, 'the save'))
                 done.write_text(json.dumps(stamp), 'utf-8')
+            if self.game.each:          # the images this edit leaves alone go back as downloaded, not as an earlier edit left them
+                images = {p.name: str(p) for p in (lib / 'original').glob('sdimg_*')} | images
             C.install_images(images, str(_images(lib, meta)), str(lib / 'original'))
             self._check_originals(lib, images)
             if not self.client.alive():     # the keys come from there: don't let the player delete a save for nothing

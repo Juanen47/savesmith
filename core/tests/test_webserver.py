@@ -1,4 +1,4 @@
-"""The web server with both games, on made-up folders: routes, shared files, its guards and the single shared task.
+"""The web server with every game, on made-up folders: routes, shared files, its guards and the single shared task.
 
     python core/tests/test_webserver.py
 """
@@ -38,7 +38,8 @@ class Test(unittest.TestCase):
 
     def test_pages_and_shared_files(self):
         for path in ('/', '/kcd2/', '/eldenring/', '/kcd2/shared.js', '/eldenring/styles.css', '/i18n/es.json',
-                     '/kcd2/i18n/es.json', '/eldenring/i18n/items.es.json', '/api/ping', '/eldenring/api/zips'):
+                     '/kcd2/i18n/es.json', '/eldenring/i18n/items.es.json', '/api/ping', '/eldenring/api/zips',
+                     '/lotf/', '/lotf/app.js', '/lotf/i18n/es.json', '/lotf/api/zips'):
             self.assertEqual(self.ask('GET', path)[0], 200, path)
         self.assertEqual(self.ask('GET', '/eldenring')[2].getheader('Location'), '/eldenring/')
 

@@ -22,7 +22,7 @@ UI = os.path.join(HERE, 'ui')
 sys.path.insert(0, HERE)
 import flows as F  # noqa: E402
 
-GAMES = (('kcd2', 'webui'), ('eldenring', 'er_web'))        # games/<id>/tools/<module>.py, which defines PAGE
+GAMES = (('kcd2', 'webui'), ('eldenring', 'er_web'), ('lotf', 'lotf_web'))        # games/<id>/tools/<module>.py, which defines PAGE
 TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
          '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png',
          '.json': 'application/json; charset=utf-8'}

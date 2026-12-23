@@ -31,6 +31,7 @@ inglés y en español.
 |---|---|
 | Kingdom Come: Deliverance II | Listo: probado en una PS5 (firmware 14.42), función a función abajo |
 | Elden Ring | Funciona, probado en una PS5 con un personaje: runas, atributos, objetos, equipo, mapa y gracias ([games/eldenring](games/eldenring/README.es.md)) |
+| Lords of the Fallen (2023) | Funciona, probado en una PS5 con un personaje: vigor, atributos, fragmentos del Sanguinarix, armas, armaduras y trofeos sin conexión ([games/lotf](games/lotf/README.es.md)) |
 | Más juegos | Previstos: el código de transferencia y cifrado es común, y cada juego nuevo solo necesita su editor |
 
 ### Kingdom Come: Deliverance II

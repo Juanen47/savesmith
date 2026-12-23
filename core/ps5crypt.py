@@ -89,12 +89,23 @@ def _chives(data, name):
 
 
 def decrypt_download(client, game, download_dir, out_zip, on_progress=None):
-    image = os.path.join(download_dir, game.main)
-    if not os.path.isfile(image):
+    """Decrypt the main image and rebuild the backup from it or, for a game with `each`, decrypt every save image."""
+    images = [(i, (i,)) for i in game.images_in(os.listdir(download_dir))] if game.each else [(game.main, game.folders)]
+    if not images or not os.path.isfile(os.path.join(download_dir, images[0][0])):
         raise G.GarlicError('no %s in %s' % (game.main, download_dir))
+    tmp_out = out_zip + '.part'
+    with zipfile.ZipFile(tmp_out, 'w', zipfile.ZIP_STORED) as out:
+        for name, folders in images:
+            _decrypt_image(client, game, os.path.join(download_dir, name), folders, out, on_progress)
+    os.replace(tmp_out, out_zip)
+    return out_zip
+
+
+def _decrypt_image(client, game, image, folders, out, on_progress):
+    """Decrypt one image and add it to the zip `out` under each of `folders`."""
     with tempfile.TemporaryDirectory(prefix='savesmith-dec-') as tmp:
         res = os.path.join(tmp, 'result.zip')
-        client.run('decrypt', image, game.main, res, {'include_sce_sys': 'true', 'platform': 'ps5'}, on_progress)
+        client.run('decrypt', image, os.path.basename(image), res, {'include_sce_sys': 'true', 'platform': 'ps5'}, on_progress)
         if on_progress:
             on_progress({'stage': 'unpacking'})
         ex = os.path.join(tmp, 'x')
@@ -103,20 +114,17 @@ def decrypt_download(client, game, download_dir, out_zip, on_progress=None):
         top = _find_save_folder(ex)
         if game.save_ext and not any(f.endswith(game.save_ext) for f in os.listdir(top)):
             raise G.GarlicError('the decrypt result holds no %s saves (%s)' % (game.name, game.save_ext))
-        tmp_out = out_zip + '.part'
-        with zipfile.ZipFile(tmp_out, 'w', zipfile.ZIP_STORED) as out:
-            for folder in game.folders:
-                for d, ds, fs in os.walk(top):
-                    ds.sort()
-                    for f in sorted(fs):
-                        p = os.path.join(d, f)
-                        rel = os.path.relpath(p, top).replace('\\', '/')
-                        data = open(p, 'rb').read()
-                        if rel == 'chives.json':
-                            data = _chives(data, folder)
-                        out.writestr('%s/%s' % (folder, rel), data)
-        os.replace(tmp_out, out_zip)
-    return out_zip
+        for folder in folders:
+            for d, ds, fs in os.walk(top):
+                ds.sort()
+                for f in sorted(fs):
+                    p = os.path.join(d, f)
+                    rel = os.path.relpath(p, top).replace('\\', '/')
+                    with open(p, 'rb') as fh:
+                        data = fh.read()
+                    if rel == 'chives.json':
+                        data = _chives(data, folder)
+                    out.writestr('%s/%s' % (folder, rel), data)
 
 
 def account_of(sfo):
@@ -135,8 +143,11 @@ def encrypt_images(client, game, dec_zip, out_dir, on_progress=None):
     images = {}
     with zipfile.ZipFile(dec_zip) as z, tempfile.TemporaryDirectory(prefix='savesmith-enc-') as tmp:
         names = z.namelist()
-        account = account_of(z.read(game.main + '/sce_sys/param.sfo'))
-        for folder in game.folders:
+        folders = game.images_in({n.split('/', 1)[0] for n in names})
+        if not folders:
+            raise G.GarlicError('the zip holds no save of %s' % game.name)
+        account = account_of(z.read(folders[0] + '/sce_sys/param.sfo'))
+        for folder in folders:
             members = [n for n in names if n.startswith(folder + '/') and not n.endswith('/')]
             if not members:
                 raise G.GarlicError('%s is not in the zip' % folder)

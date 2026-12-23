@@ -34,7 +34,8 @@ class Zips:
         import zipfile
         try:
             with zipfile.ZipFile(path) as z:
-                return any(m.startswith(self.game.main + '/') for m in z.namelist())
+                found = {m.split('/', 1)[0] for m in z.namelist() if '/' in m}
+                return self.game.main in found or bool(self.game.each and self.game.images_in(found))
         except (zipfile.BadZipFile, OSError):
             return False
 

@@ -29,3 +29,26 @@ The Elden Ring save layout, item IDs and English item names (games/eldenring) fo
 the map and the sites of grace, and the rules for writing item records come from EldenRing-SaveForge by oisis
 (https://github.com/oisis/EldenRing-SaveForge, GPL-3.0). The code is Savesmith's own, not affiliated with FromSoftware
 or Bandai Namco.
+
+The Lords of the Fallen save layout (games/lotf) was learnt from the PC save editor of KhanMarshaI
+(https://github.com/KhanMarshaI/Lords-of-the-Fallen---Save-Editor, no licence) and checked on a PS5 save. None of its code
+or item list is included; it only served to double-check ids. The trophy requirements follow the guide of PowerPyx
+(https://www.powerpyx.com), in our own words. Not affiliated with CI Games or Hexworks.
+
+games/lotf/tools/items.json (ids, names, categories and highest levels of weapons and armour) comes from LOTFCalc
+(https://github.com/Slushie7/LOTFCalc), under the MIT License:
+
+  Copyright (c) 2026 Slushie7
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+  documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+  persons to whom the Software is furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+  Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+  WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+  COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+  OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
