@@ -55,9 +55,10 @@ jobs:
 
       - name: Install, use, update and remove it on clean systems
         run: |
+          deb=$(basename dist/savesmith_*_amd64.deb)
           for image in ubuntu:22.04 ubuntu:24.04 debian:12; do
             echo "=== $image"
-            docker run --rm -v "$PWD:/src:ro" "$image" bash /src/packaging/linux/test-deb.sh /src/dist/savesmith_*_amd64.deb
+            docker run --rm -v "$PWD:/src:ro" "$image" bash /src/packaging/linux/test-deb.sh "/src/dist/$deb"
           done
 
       - uses: actions/upload-artifact@v7

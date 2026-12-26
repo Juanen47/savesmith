@@ -47,9 +47,9 @@ class Test(unittest.TestCase):
 
     def test_linux_reads_an_absolute_folder_and_xdg_config_home(self):
         self.on('linux')
-        self.user_dirs('XDG_DOCUMENTS_DIR="/data/docs"', 'conf')
+        self.user_dirs('XDG_DOCUMENTS_DIR="%s"' % self.path('data', 'docs'), 'conf')
         os.environ['XDG_CONFIG_HOME'] = self.path('conf')
-        self.assertEqual(paths.documents(), '/data/docs')
+        self.assertEqual(paths.documents(), self.path('data', 'docs'))
 
     def test_linux_without_a_documents_folder(self):
         self.on('linux')
