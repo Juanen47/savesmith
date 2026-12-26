@@ -72,7 +72,8 @@ async function openSave(save, confirmDrop = true) {
 }
 
 /* ---------- views */
-function render(html) { $('#app').innerHTML = html; }
+let shown = '';
+function render(html) { shown = html; $('#app').innerHTML = html; }
 
 const ZIP_KIND = { file: 'Decrypted', edited: 'Edited', ps5: 'PS5 download', 'ps5-edited': 'Edited (PS5)' };
 
@@ -118,11 +119,12 @@ function viewDone() {
 }
 
 /* ---------- draw */
+const viewHtml = () => ({ connect: viewConnect, zips: viewZips, done: viewDone, ...VIEWS })[state.view]();
+
 function draw() {
-  const views = { connect: viewConnect, zips: viewZips, done: viewDone, ...VIEWS };
   const focusId = document.activeElement?.id;
   const caret = document.activeElement?.selectionStart;
-  render(views[state.view]());
+  render(viewHtml());
   if (focusId && $('#' + focusId)) { const el = $('#' + focusId); el.focus(); try { el.setSelectionRange(caret, caret); } catch { /* not a text input */ } }
   const tab = $('.tab[aria-selected="true"]');             // in a narrow window the tabs scroll sideways
   if (tab) tab.parentElement.scrollLeft = tab.offsetLeft - tab.parentElement.offsetLeft - 40;
@@ -207,7 +209,8 @@ async function refresh() {
     const z = state.zips.find(x => x.kind === 'ps5' && t.result.library.replace(/\\/g, '/').endsWith(x.zip.split('/')[0].slice(4)));
     if (z) { toast(T('Saves downloaded and decrypted.')); return openZip(z.zip); }
   }
-  if (['connect', 'done'].includes(state.view)) draw();
+  // drawing again undoes a text selection, a click halfway or a typed address: only when something changed
+  if (['connect', 'done'].includes(state.view) && viewHtml() !== shown) draw();
   const live = (t && t.running) || state.flow.garlic.signin;
   clearTimeout(pollTimer);
   if (live) pollTimer = setTimeout(refresh, 1000);
@@ -298,6 +301,8 @@ function errorCard(t) {
     ${e.steps.length ? `<ol class="fix">${e.steps.map(s => `<li>${esc(stepText(s))}</li>`).join('')}</ol>` : ''}`;
 }
 
+const signinLink = g => `<a href="${esc(g.verification_uri)}" target="_blank" rel="noopener noreferrer">${esc(g.verification_uri)}</a>`;
+
 function taskCard() {
   const t = state.flow?.task;
   if (!t) return '';
@@ -305,11 +310,13 @@ function taskCard() {
   const pct = t.progress && t.progress.total ? Math.round(100 * t.progress.done / t.progress.total) : null;
   const sign = t.error ? 'bad' : t.running ? 'warn' : 'ok';
   const saves = t.kind === 'download' && t.stage === 'choose' && t.running ? (state.flow.saves || []) : [];
+  const signin = t.kind === 'signin' && t.running && state.flow.garlic.signin;
+  const message = signin ? T('Open {0} and enter the code {1}', signinLink(signin), `<strong>${esc(signin.user_code)}</strong>`) : esc(T(t.message));
   const canCancel = ['download', 'send'].includes(t.kind) && t.running && CANCELLABLE.includes(t.stage);
   return `<div class="card task-card${t.error ? ' failed' : ''}${t.stage === 'power' ? ' attention' : ''}" aria-live="polite">
     <div class="task-head"><h3>${esc(T(TASK_LABEL[t.kind] || t.kind))}</h3><span class="sign ${sign}">${esc(T(STAGE_LABEL[t.stage] || t.stage))}</span></div>
     ${stepStrip(t)}
-    ${t.error ? errorCard(t) : `<p>${esc(T(t.message))}${t.wait ? ` (${t.wait} s)` : ''}</p>`}
+    ${t.error ? errorCard(t) : `<p>${message}${t.wait ? ` (${t.wait} s)` : ''}</p>`}
     ${powerStuck(t)}
     ${pct !== null && t.running ? `<div class="track big" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
       <small class="label">${esc(T('{0} % · {1} of {2} MB', pct, fmtN(t.progress.done / 1048576), fmtN(t.progress.total / 1048576)))}</small>` : ''}
@@ -336,7 +343,7 @@ function viewConnect() {
       <p>${T('{0} as {1}', `<span class="sign ok">${esc(T('Signed in'))}</span>`, `<strong>${esc(g.username || T('user'))}</strong>`)}</p>
       <button class="btn ghost small" data-act="signout" ${busy ? 'disabled' : ''}>${esc(T('Sign out'))}</button>`
     : g.signin ? `
-      <p>${T('Open {0} and enter this code:', `<a href="${esc(g.signin.verification_uri)}" target="_blank" rel="noopener noreferrer">${esc(g.signin.verification_uri)}</a>`)}</p>
+      <p>${T('Open {0} and enter this code:', signinLink(g.signin))}</p>
       <p class="code">${esc(g.signin.user_code)}</p><p class="label">${esc(T('You type your password only on the GarlicSaves site; Savesmith never sees it.'))}</p>`
     : `<p>${esc(T('GarlicSaves decrypts and encrypts the saves and gives the keys of each transfer. You need a free account.'))}</p>
       <button class="btn primary" data-act="signin" ${busy ? 'disabled' : ''}>${esc(T('Sign in to GarlicSaves'))}</button>
