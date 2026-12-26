@@ -75,12 +75,15 @@ Para Debian, Ubuntu, Mint y otros sistemas basados en ellos (x86 de 64 bits).
    `sudo apt install ./savesmith_<versión>_amd64.deb`. Pide tu contraseña una vez y trae su propio Python.
 2. Abre **Savesmith** desde el menú de aplicaciones. Arranca en el navegador, en `http://127.0.0.1:8765/`; cerrar la
    pestaña no lo detiene, y volver a abrir Savesmith solo te devuelve a la página.
-3. Si tienes el cortafuegos activado, abre TCP 1004 y 1005 y UDP 1006 a tu red de casa. Con `ufw`, en una red 192.168.x.x:
+3. Si tienes el cortafuegos activado, deja pasar a tu PS5. Con `ufw`, y la IP de tu consola en lugar de `192.168.1.50`:
 
    ```bash
-   sudo ufw allow proto tcp from 192.168.0.0/16 to any port 1004,1005
-   sudo ufw allow proto udp from 192.168.0.0/16 to any port 1006
+   sudo ufw allow from 192.168.1.50
+   sudo ufw allow from fe80::/10 to any port 1005 proto tcp
    ```
+
+   La primera también deja entrar su respuesta cuando Savesmith la busca; la segunda es para los modelos de PS5 que envían
+   los datos por IPv6. Reserva esa dirección para la PS5 en tu router, para que no cambie.
 
 Linux reserva al administrador los puertos menores de 1024, así que el paquete permite abrirlos a su propio Python
 (`/opt/savesmith/python`). Savesmith se ejecuta siempre con tu usuario.
