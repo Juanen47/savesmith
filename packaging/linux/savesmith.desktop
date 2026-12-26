@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Savesmith
+Comment=Save editor for PS5 games
+Comment[es]=Editor de partidas de juegos de PS5
+Exec=/usr/bin/savesmith --log
+Icon=savesmith
+Terminal=false
+Categories=Game;Utility;
+Keywords=PS5;save;partidas;

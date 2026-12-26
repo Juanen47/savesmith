@@ -1,0 +1,5 @@
+#!/bin/sh
+# Starts Savesmith with its own Python, without the libraries the user installed for theirs.
+unset PYTHONPATH PYTHONHOME
+export PYTHONNOUSERSITE=1
+exec /opt/savesmith/python/bin/python3.13 /opt/savesmith/savesmith.pyw "$@"

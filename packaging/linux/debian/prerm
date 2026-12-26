@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+# Stop a running Savesmith (every process of its own Python) before it is replaced or removed
+for p in /proc/[0-9]*; do
+    if [ "$(readlink "$p/exe" 2>/dev/null)" = /opt/savesmith/python/bin/python3.13 ]; then
+        kill "${p#/proc/}" 2>/dev/null || true
+    fi
+done

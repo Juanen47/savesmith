@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+    # The PS5 connects to ports 1004-1006, and Linux keeps those below 1024 for root. This gives Savesmith's own Python
+    # that one permission, so Savesmith itself runs as a normal user.
+    if ! setcap cap_net_bind_service=+ep /opt/savesmith/python/bin/python3.13; then
+        echo "savesmith: could not allow ports 1004-1006: editing works, but pairing and sending to the PS5 won't" >&2
+    fi
+fi

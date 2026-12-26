@@ -31,21 +31,19 @@ import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kcd2  # noqa: E402
+import kcd2_ps5  # noqa: E402,F401  (puts core/ on the path)
 import levels  # noqa: E402
+import paths  # noqa: E402  (core/paths.py)
 from kcd2 import KCD2Save  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # Item and perk names: local tables with columns id,name(,description), never redistributed with Savesmith.
 # kcd2-cheat (https://github.com/pryans/kcd2-cheat) has them but no license, so Savesmith downloads them from there to
-# the user's own computer (download_tables) into ~/Documents/Savesmith/tables/kcd2. data/ and a local clone in refs/
+# the user's own computer (download_tables) into tables/kcd2 in Savesmith's data folder. data/ and a local clone in refs/
 # are also looked at, for development.
 TABLES_COMMIT = '2ce4ff0dec4ee01a0a68b12c1397c957957ec37a'      # the kcd2-cheat version Savesmith was tested with
 TABLES_URL = 'https://raw.githubusercontent.com/pryans/kcd2-cheat/%s/docs/%%s' % TABLES_COMMIT
-_DOCS = os.path.join(os.path.expanduser('~'), 'Documents')
-_DATA = os.environ.get('SAVESMITH_DATA') or next(
-    (d for d in (os.path.join(_DOCS, 'Savesmith'), os.path.join(_DOCS, 'Forja')) if os.path.isdir(d)),  # Forja: up to 0.1.0
-    os.path.join(_DOCS, 'Savesmith'))
-TABLES_DIR = os.path.join(_DATA, 'tables', 'kcd2')
+TABLES_DIR = os.path.join(paths.data_dir(), 'tables', 'kcd2')
 TABLE_FILES = ('items.csv', 'perks.csv')
 
 
