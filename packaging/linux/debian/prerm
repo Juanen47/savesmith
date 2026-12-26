@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+# Stop a running Savesmith (every process of its own Python) before it is replaced or removed
+for p in /proc/[0-9]*; do
+    # by command line: /proc/<pid>/exe can be hidden even from root, since that Python has a permission of its own
+    if [ "$(tr '\0' '\n' 2>/dev/null < "$p/cmdline" | head -n 1)" = /opt/savesmith/python/bin/python3.13 ]; then
+        kill "${p#/proc/}" 2>/dev/null || true
+    fi
+done

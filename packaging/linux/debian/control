@@ -1,0 +1,12 @@
+Package: savesmith
+Version: @VERSION@
+Architecture: amd64
+Maintainer: Juan Enrique López Monteagudo <Juanen47@users.noreply.github.com>
+Installed-Size: @SIZE@
+Depends: libc6 (>= 2.17), libcap2-bin, xdg-utils
+Section: games
+Priority: optional
+Homepage: https://github.com/Juanen47/savesmith
+Description: Save editor for PS5 games
+ Downloads your PS5 saves over Data Transfer, decrypts them with GarlicSaves,
+ lets you edit them in the browser and sends them back to the console.

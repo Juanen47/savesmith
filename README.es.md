@@ -67,6 +67,30 @@ Detalles, formato de las partidas y notas de las pruebas: [games/kcd2](games/kcd
 
 Tus descargas, emparejamientos y tablas quedan en `Documentos\Savesmith` y se conservan si desinstalas Savesmith.
 
+## Instalación (Linux)
+
+Para Debian, Ubuntu, Mint y otros sistemas basados en ellos (x86 de 64 bits).
+
+1. Descarga `savesmith_<versión>_amd64.deb` de [Releases](../../releases) y ábrelo, o ejecuta
+   `sudo apt install ./savesmith_<versión>_amd64.deb`. Pide tu contraseña una vez y trae su propio Python.
+2. Abre **Savesmith** desde el menú de aplicaciones. Arranca en el navegador, en `http://127.0.0.1:8765/`; cerrar la
+   pestaña no lo detiene, y volver a abrir Savesmith solo te devuelve a la página.
+3. Si tienes el cortafuegos activado, deja pasar a tu PS5. Con `ufw`, y la IP de tu consola en lugar de `192.168.1.50`:
+
+   ```bash
+   sudo ufw allow from 192.168.1.50
+   sudo ufw allow from fe80::/10 to any port 1005 proto tcp
+   ```
+
+   La primera también deja entrar su respuesta cuando Savesmith la busca; la segunda es para los modelos de PS5 que envían
+   los datos por IPv6. Reserva esa dirección para la PS5 en tu router, para que no cambie.
+
+Linux reserva al administrador los puertos menores de 1024, así que el paquete permite abrirlos a su propio Python
+(`/opt/savesmith/python`). Savesmith se ejecuta siempre con tu usuario.
+
+Tus descargas, emparejamientos y tablas quedan en `Savesmith`, dentro de tu carpeta de documentos, y se conservan si quitas
+el paquete (`sudo apt remove savesmith`).
+
 ## Cómo funciona
 
 1. **Conectar.** Inicia sesión en GarlicSaves: Savesmith te muestra un código que confirmas en su web, así que nunca ve tu
@@ -92,7 +116,7 @@ primera vez te ofrece descargarlas de allí a tu ordenador (unos 2 MB).
 | La PS5 no muestra «Savesmith» en Transferencia de datos | Savesmith aún no la está esperando: mira el paso que indica Savesmith (por ejemplo, **Ya la he borrado**) |
 | La PS5 conecta pero no llega nada | El cortafuegos del ordenador bloquea TCP 1004/1005 o UDP 1006, o IPv6 está desactivado (algunos modelos de PS5 envían los datos por IPv6) |
 
-El registro de Savesmith está en `Documentos\Savesmith\logs\savesmith.log`, y cada tarea muestra el suyo en **Ver detalles**.
+El registro de Savesmith es `logs/savesmith.log`, en la carpeta `Savesmith` de tus documentos, y cada tarea muestra el suyo en **Ver detalles**.
 
 ## Ejecutarlo desde el código
 
@@ -106,7 +130,7 @@ python -m pip install -r requirements.txt
 python core/webserver.py
 ```
 
-### Generar el instalador
+### Generar el instalador de Windows
 
 Necesita un Python con pip e [Inno Setup 6](https://jrsoftware.org/isinfo.php). El script descarga el Python embebido
 oficial (versión y suma de comprobación fijadas), le añade las dos librerías de Savesmith y genera
@@ -116,7 +140,19 @@ oficial (versión y suma de comprobación fijadas), le añade las dos librerías
 powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 ```
 
-Al publicar una etiqueta `v<versión>`, GitHub Actions genera el instalador y lo adjunta a una release.
+### Generar el paquete de Linux
+
+En Linux, con git, curl, `dpkg-deb` y un Python con pip. El script descarga un Python que funciona desde cualquier carpeta
+([python-build-standalone](https://github.com/astral-sh/python-build-standalone), versión y suma de comprobación fijadas),
+le añade las dos librerías de Savesmith y genera `dist/savesmith_<versión>_amd64.deb`.
+
+```bash
+packaging/linux/build-deb.sh
+```
+
+`packaging/linux/test-deb.sh` lo instala en un contenedor limpio, lo usa, lo actualiza y lo quita.
+
+Al publicar una etiqueta `v<versión>`, GitHub Actions genera los dos y los adjunta a una release.
 
 ## Estructura
 
@@ -125,6 +161,7 @@ savesmith.pyw        lanzador: arranca el servidor local y abre el navegador
 core/            común a todos los juegos
   garlic_client.py   cliente de la API de GarlicSaves (sesión, subida, trabajos)
   keyrelay.py        las claves de cada transferencia de la PS5, pedidas a GarlicSaves
+  paths.py           dónde está la carpeta de datos en cada sistema
   ps5link.py         buscar, emparejar, descargar y devolver (ejecuta vendor/poc)
   ps5crypt.py        descifrar y cifrar las imágenes de partida
   flows.py           tareas largas para la página (progreso, registro y códigos de error)
@@ -136,7 +173,8 @@ core/            común a todos los juegos
 vendor/poc/      Transferencia de datos de la PS5, de GarlicTransfer (GPL-3.0, sin cambios)
 games/<juego>/   formato de partida, editor, página, pruebas y documentación de cada juego
   ui/                el editor propio del juego; i18n/ tiene sus traducciones ({"texto en inglés": "traducción"})
-packaging/       instalador: script de build, script de Inno Setup e icono
+packaging/       instalador de Windows: script de build, script de Inno Setup e icono
+  linux/             paquete de Linux: script de build, su prueba, acceso del menú y scripts de instalación
 ```
 
 ### Añadir un juego
@@ -157,7 +195,7 @@ que cambian. Añade el código y el nombre a `LANGS` en `core/ui/i18n.js`.
 ## Datos privados
 
 Las partidas y los zips llevan tu ID de cuenta de PSN (en `param.sfo`): no los subas a ningún sitio, tampoco a una
-incidencia. La clave de GarlicSaves se guarda en `~/.savesmith/garlic.json`, protegida con DPAPI en Windows. `.gitignore`
+incidencia. La clave de GarlicSaves se guarda en `~/.savesmith/garlic.json`, protegida con DPAPI en Windows; en Linux va sin cifrar, en un archivo que solo puede leer tu usuario. `.gitignore`
 deja fuera del repositorio partidas, zips y tablas.
 
 ## Créditos y licencia

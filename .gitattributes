@@ -1,0 +1,2 @@
+# These run on Linux, which refuses scripts with Windows line endings
+packaging/linux/** text eol=lf

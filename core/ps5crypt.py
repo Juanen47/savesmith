@@ -25,6 +25,7 @@ import tempfile
 import zipfile
 
 import garlic_client as G
+import paths
 
 MAX_UNPACKED = 4 * 1024 ** 3
 
@@ -40,7 +41,7 @@ def transfer_root():
             return out
     except (OSError, configparser.Error):
         pass
-    d = os.path.join(os.path.expanduser('~'), 'Documents', 'GarlicTransfer')
+    d = os.path.join(paths.documents(), 'GarlicTransfer')
     return d if os.path.isdir(d) else None
 
 

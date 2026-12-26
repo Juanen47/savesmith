@@ -9,9 +9,8 @@ does (electron/main.cjs), with the key oracle pointed at keyrelay.KeyRelay (Garl
                         entries on stdin, then {"action": "finish"} (the PS5 reboots out of Data Transfer)
   upload(...)           python -m poc.dt_metadata ... then python -m poc.dt_source (the PC acts as the source PS5)
 
-Data lives in ~/Documents/Savesmith (DATA): pairings/<HOSTID>-<FW>/pairing-prefix.bin (shared by every game),
-downloads/<game>/<stamp>/ (the download
-library: Transfer-Metadata/ and Saves/<user>/<title>/sdimg_*).
+Data lives in Savesmith's data folder (DATA, see paths.py): pairings/<HOSTID>-<FW>/pairing-prefix.bin (shared by
+every game), downloads/<game>/<stamp>/ (the download library: Transfer-Metadata/ and Saves/<user>/<title>/sdimg_*).
 """
 import datetime as dt
 import ipaddress
@@ -24,23 +23,12 @@ import sys
 import threading
 from pathlib import Path
 
-
-def moved_dir(new, old):
-    """`new`, after moving `old` there once if only `old` exists (Savesmith was called Forja up to 0.1.0). If the move
-    fails (a file is open), `old` is used as it is, so nothing is lost."""
-    if not os.path.exists(new) and os.path.isdir(old):
-        try:
-            os.rename(old, new)
-        except OSError:
-            return old
-    return new
-
+import paths
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent              # the repository: core/, vendor/, games/
 VENDOR = ROOT / 'vendor'
-DATA = Path(os.environ.get('SAVESMITH_DATA') or moved_dir(str(Path.home() / 'Documents' / 'Savesmith'),
-                                                         str(Path.home() / 'Documents' / 'Forja')))
+DATA = Path(paths.data_dir())
 NOWIN = 0x08000000 if os.name == 'nt' else 0
 GT_PAIRINGS = Path(os.environ.get('APPDATA', '')) / 'garlic-transfer' / 'pairings'
 

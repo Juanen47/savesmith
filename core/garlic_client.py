@@ -98,7 +98,7 @@ def save_credentials(cred):
     else:
         d.update(worker_key=cred['worker_key'], protected=False)
     tmp = STATE_FILE + '.tmp'
-    with open(tmp, 'w', encoding='utf-8') as f:
+    with open(tmp, 'w', encoding='utf-8', opener=lambda p, flags: os.open(p, flags, 0o600)) as f:
         json.dump(d, f)
     os.replace(tmp, STATE_FILE)
     try:
